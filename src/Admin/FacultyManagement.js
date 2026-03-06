@@ -3,9 +3,6 @@ import { Search, Pencil } from "lucide-react";
 import { useSidebar } from "../Context/SidebarContext";
 import api from "../api/axiosConfig";
 
-const COURSES = ["B.Tech", "M.Tech", "BCA", "MCA"];
-const SEMESTERS = ["1", "2", "3", "4", "5", "6", "7", "8"];
-
 export default function FacultyManagement() {
   const { open } = useSidebar();
 
@@ -20,7 +17,6 @@ export default function FacultyManagement() {
   useEffect(() => {
     fetchFaculty();
     fetchDepartments();
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   const fetchFaculty = async () => {
@@ -95,16 +91,11 @@ export default function FacultyManagement() {
     <div className="min-h-screen w-full bg-gray-50 overflow-x-hidden">
 
       {/* ================= HEADER ================= */}
-      <header
-        className={`fixed top-0 z-30 bg-white border-b transition-all duration-300
-        ${open ? "left-64" : "left-20"} right-0`}
-      >
+      <header className={`fixed top-0 z-30 bg-white border-b transition-all duration-300 ${open ? "left-64" : "left-20"} right-0`}>
         <div className="h-16 px-8 flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold">Faculty Management</h1>
-            <p className="text-sm text-gray-500">
-              Manage faculty login credentials and account status
-            </p>
+            <p className="text-sm text-gray-500">Manage faculty login credentials and account status</p>
           </div>
           <div className="flex items-center gap-4">
             <div className="relative hidden lg:block w-72">
@@ -142,42 +133,38 @@ export default function FacultyManagement() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={6} className="text-center py-10 text-gray-400">Loading...</td></tr>
+                <tr><td colSpan={7} className="text-center py-10 text-gray-400">Loading...</td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={6} className="p-6 text-center text-gray-500">No faculty found</td></tr>
+                <tr><td colSpan={7} className="p-6 text-center text-gray-500">No faculty found</td></tr>
               ) : (
                 filtered.map((f) => (
                   <tr key={f.facultyId} className="border-t hover:bg-gray-50">
                     <td className="p-4 font-medium">{f.facultyId}</td>
                     <td className="p-4">{f.facultyName}</td>
                     <td className="p-4">{f.department}</td>
+                    {/* <td className="p-4">
+                      {f.classMaster
+                        ? `Sem ${f.classMaster.semester} - ${f.classMaster.section}`
+                        : "—"}
+                    </td> */}
                     <td className="p-4">{f.user?.username}</td>
                     <td className="p-4">
                       <span className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${
-                        f.user?.active !== false
-                          ? "bg-green-100 text-green-700"
-                          : "bg-gray-200 text-gray-600"
+                        f.user?.active !== false ? "bg-green-100 text-green-700" : "bg-gray-200 text-gray-600"
                       }`}>
                         {f.user?.active !== false ? "Active" : "Inactive"}
                       </span>
                     </td>
                     <td className="p-4">
                       <div className="flex items-center gap-4">
-                        <button
-                          onClick={() => setEditFaculty(f)}
-                          className="text-gray-500 hover:text-violet-600"
-                        >
+                        <button onClick={() => setEditFaculty(f)} className="text-gray-500 hover:text-violet-600">
                           <Pencil size={16} />
                         </button>
                         <button
                           onClick={() => toggleStatus(f)}
-                          className={`relative w-11 h-6 rounded-full ${
-                            f.user?.active !== false ? "bg-green-500" : "bg-gray-300"
-                          }`}
+                          className={`relative w-11 h-6 rounded-full ${f.user?.active !== false ? "bg-green-500" : "bg-gray-300"}`}
                         >
-                          <span className={`absolute top-0.5 h-5 w-5 bg-white rounded-full transition ${
-                            f.user?.active !== false ? "left-5" : "left-1"
-                          }`} />
+                          <span className={`absolute top-0.5 h-5 w-5 bg-white rounded-full transition ${f.user?.active !== false ? "left-5" : "left-1"}`} />
                         </button>
                       </div>
                     </td>
@@ -236,10 +223,7 @@ function CredentialsModal({ data, onClose }) {
             </div>
           ))}
         </div>
-        <button
-          onClick={onClose}
-          className="mt-6 w-full py-2.5 bg-violet-600 text-white rounded-xl font-semibold hover:bg-violet-700"
-        >
+        <button onClick={onClose} className="mt-6 w-full py-2.5 bg-violet-600 text-white rounded-xl font-semibold hover:bg-violet-700">
           Done
         </button>
       </div>
@@ -247,7 +231,6 @@ function CredentialsModal({ data, onClose }) {
   );
 }
 
-/* ================= FACULTY MODAL ================= */
 function FacultyModal({ title, data, departments, onClose, onSave, isEdit }) {
   const [form, setForm] = useState({
     facultyId: data?.facultyId || null,
@@ -255,9 +238,9 @@ function FacultyModal({ title, data, departments, onClose, onSave, isEdit }) {
     department: data?.department || "",
     email: data?.user?.email || "",
     phone: data?.phone || "",
-    course: data?.course || "",
-    semester: data?.semester || "",
+    // ❌ REMOVE course and semester — not stored in faculty_profile
   });
+
   const [errors, setErrors] = useState({});
 
   const validate = () => {
@@ -268,8 +251,7 @@ function FacultyModal({ title, data, departments, onClose, onSave, isEdit }) {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Enter a valid email address";
     if (!form.phone) e.phone = "Phone number is required";
     else if (!/^\d{10}$/.test(form.phone)) e.phone = "Phone number must be exactly 10 digits";
-    if (!form.course) e.course = "Course is required";
-    if (!form.semester) e.semester = "Semester is required";
+    // ❌ REMOVE course and semester validation
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -292,7 +274,7 @@ function FacultyModal({ title, data, departments, onClose, onSave, isEdit }) {
             <input
               value={form.facultyName}
               onChange={(e) => setForm({ ...form, facultyName: e.target.value })}
-              className="w-full mt-1 p-2 border rounded-lg"
+              className={`w-full mt-1 p-2 border rounded-lg ${errors.facultyName ? "border-red-400" : ""}`}
             />
           </Field>
 
@@ -335,32 +317,6 @@ function FacultyModal({ title, data, departments, onClose, onSave, isEdit }) {
               }
             </select>
           </Field>
-
-          <Field label="Course *" error={errors.course}>
-            <select
-              value={form.course}
-              onChange={(e) => setForm({ ...form, course: e.target.value })}
-              className={`w-full mt-1 p-2 border rounded-lg ${errors.course ? "border-red-400" : ""}`}
-            >
-              <option value="">Select Course</option>
-              {COURSES.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </Field>
-
-          <Field label="Semester *" error={errors.semester}>
-            <select
-              value={form.semester}
-              onChange={(e) => setForm({ ...form, semester: e.target.value })}
-              className={`w-full mt-1 p-2 border rounded-lg ${errors.semester ? "border-red-400" : ""}`}
-            >
-              <option value="">Select Semester</option>
-              {SEMESTERS.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </Field>
         </div>
 
         {!isEdit && (
@@ -388,7 +344,7 @@ function FacultyModal({ title, data, departments, onClose, onSave, isEdit }) {
 function Field({ label, error, children }) {
   return (
     <div>
-      <label className="font-medium">{label}</label>
+      <label className="font-medium text-sm text-gray-700 block mb-0.5">{label}</label>
       {children}
       {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
     </div>
