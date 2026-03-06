@@ -149,6 +149,7 @@ export default function AdminSidebar() {
     { name: "Feedback & Complaints", icon: MessageSquare, path: "/admin/feedback&complaints" },
     { name: "Report Management", icon: FileBarChart2, path: "/admin/reportsmanagement" },
     { name: "Timetable Management", icon: FileBarChart2, path: "/admin/timetablemanagement" },
+    { name: "Dept Management", icon: FileBarChart2, path: "/admin/department" },
   ];
 
   const handleLogout = () => {

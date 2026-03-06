@@ -339,86 +339,71 @@
 //     </div>
 //   );
 // }
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { Search } from "lucide-react";
 import { useSidebar } from "../Context/SidebarContext";
+import api from "../api/axiosConfig";
 
-/* ================= TRANSACTION OPTIONS ================= */
 const TRANSACTIONS = ["Select", "Cash", "Online", "Cheque"];
-
-/* ================= SEED DATA ================= */
-const seedFees = [
-  {
-    id: 1,
-    rollNo: "2024001",
-    name: "Sarah Williams",
-    amount: 1200,
-    status: "Paid",
-    transaction: "Online",
-  },
-  {
-    id: 2,
-    rollNo: "2024002",
-    name: "Michael Chen",
-    amount: 1200,
-    status: "Unpaid",
-    transaction: "Select",
-  },
-  {
-    id: 3,
-    rollNo: "2024003",
-    name: "Jessica Davis",
-    amount: 850,
-    status: "Paid",
-    transaction: "Cheque",
-  },
-  {
-    id: 4,
-    rollNo: "2024004",
-    name: "David Miller",
-    amount: 1200,
-    status: "Unpaid",
-    transaction: "Select",
-  },
-  {
-    id: 5,
-    rollNo: "2024005",
-    name: "Emily Wilson",
-    amount: 1500,
-    status: "Paid",
-    transaction: "Cash",
-  },
-];
 
 export default function FeeManagement() {
   const { open } = useSidebar();
 
-  const [fees, setFees] = useState(seedFees);
+  const [fees, setFees] = useState([]);
   const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState(null);
+
+  useEffect(() => {
+    fetchFees();
+  }, []);
+
+  const fetchFees = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get("admin/fees");
+      setFees(res.data.data || []);
+    } catch (err) {
+      console.error("Failed to fetch fees", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   /* ================= FILTER ================= */
   const filteredFees = useMemo(() => {
     if (!query) return fees;
     return fees.filter(
       (f) =>
-        f.rollNo.includes(query) ||
-        f.name.toLowerCase().includes(query.toLowerCase())
+        String(f.student?.rollNo).includes(query) ||
+        `${f.student?.firstName} ${f.student?.lastName}`
+          .toLowerCase()
+          .includes(query.toLowerCase())
     );
   }, [query, fees]);
 
   /* ================= TRANSACTION CHANGE HANDLER ================= */
-  const handleTransactionChange = (id, value) => {
-    setFees((prev) =>
-      prev.map((f) =>
-        f.id === id
-          ? {
-              ...f,
-              transaction: value,
-              status: value === "Select" ? "Unpaid" : "Paid",
-            }
-          : f
-      )
-    );
+  const handleTransactionChange = async (feeId, transactionType) => {
+    try {
+      setUpdating(feeId);
+      const newStatus = transactionType === "Select" ? "PENDING" : "PAID";
+      await api.put(`admin/fee/${feeId}/status`, {
+        feeStatus: newStatus,
+        transactionType,
+      });
+      setFees((prev) =>
+        prev.map((f) =>
+          f.feeId === feeId
+            ? { ...f, feeStatus: newStatus, transactionType }
+            : f
+        )
+      );
+    } catch (err) {
+      alert("Failed to update fee status");
+      fetchFees();
+    } finally {
+      setUpdating(null);
+    }
   };
 
   return (
@@ -456,13 +441,14 @@ export default function FeeManagement() {
       </header>
 
       {/* ================= PAGE CONTENT ================= */}
-      <main className="pt-10 px-8 pb-8">
+      <main className="pt-20 px-8 pb-8">
         <div className="bg-white rounded-xl border overflow-hidden shadow-sm">
           <table className="w-full text-sm">
             <thead className="bg-gray-100 text-gray-600">
               <tr>
                 <th className="px-6 py-4 text-left">Roll No</th>
                 <th className="px-6 py-4 text-left">Student Name</th>
+                <th className="px-6 py-4 text-left">Course</th>
                 <th className="px-6 py-4 text-left">Fee Amount</th>
                 <th className="px-6 py-4 text-left">Transaction</th>
                 <th className="px-6 py-4 text-left">Status</th>
@@ -470,43 +456,47 @@ export default function FeeManagement() {
             </thead>
 
             <tbody className="divide-y">
-              {filteredFees.map((f) => (
-                <tr key={f.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 font-medium">{f.rollNo}</td>
-                  <td className="px-6 py-4">{f.name}</td>
-                  <td className="px-6 py-4">${f.amount.toFixed(2)}</td>
+              {loading ? (
+                <tr><td colSpan={6} className="text-center py-10 text-gray-400">Loading...</td></tr>
+              ) : filteredFees.length === 0 ? (
+                <tr><td colSpan={6} className="text-center py-10 text-gray-400">No fee records found</td></tr>
+              ) : (
+                filteredFees.map((f) => (
+                  <tr key={f.feeId} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 font-medium">{f.student?.rollNo}</td>
+                    <td className="px-6 py-4">{f.student?.firstName} {f.student?.lastName}</td>
+                    <td className="px-6 py-4">{f.student?.classMaster?.course?.courseName}</td>
+                    <td className="px-6 py-4">₹{f.feeAmount?.toFixed(2)}</td>
 
-                  {/* Transaction Dropdown */}
-                  <td className="px-6 py-4">
-                    <select
-                      value={f.transaction}
-                      onChange={(e) =>
-                        handleTransactionChange(f.id, e.target.value)
-                      }
-                      className="h-9 rounded-lg border px-2 text-sm"
-                    >
-                      {TRANSACTIONS.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
+                    {/* Transaction Dropdown */}
+                    <td className="px-6 py-4">
+                      <select
+                        value={f.transactionType || "Select"}
+                        disabled={updating === f.feeId}
+                        onChange={(e) => handleTransactionChange(f.feeId, e.target.value)}
+                        className="h-9 rounded-lg border px-2 text-sm disabled:opacity-50"
+                      >
+                        {TRANSACTIONS.map((t) => (
+                          <option key={t} value={t}>{t}</option>
+                        ))}
+                      </select>
+                    </td>
 
-                  <td className="px-6 py-4">
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium
-                      ${
-                        f.status === "Paid"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-red-100 text-red-600"
-                      }`}
-                    >
-                      {f.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+                    <td className="px-6 py-4">
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-medium
+                        ${
+                          f.feeStatus === "PAID"
+                            ? "bg-green-100 text-green-700"
+                            : "bg-red-100 text-red-600"
+                        }`}
+                      >
+                        {f.feeStatus === "PAID" ? "Paid" : "Unpaid"}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

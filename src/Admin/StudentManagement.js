@@ -364,84 +364,116 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { Search, Pencil } from "lucide-react";
 import { useSidebar } from "../Context/SidebarContext";
-
-/* ================= STORAGE ================= */
-const STORAGE_KEY = "student-management-data";
-
-/* ================= DROPDOWN DATA ================= */
-const COURSES = [
-  { id: "CSE101", name: "Computer Science", department: "Engineering" },
-  { id: "IT201", name: "Information Technology", department: "Engineering" },
-  { id: "BBA301", name: "Business Administration", department: "Management" },
-];
-
-const SEMESTERS = ["Semester 1", "Semester 2", "Semester 3", "Semester 4"];
-const SECTIONS = ["A", "B", "C"];
-const YEARS = ["2022", "2023", "2024", "2025"];
-
-/* ================= SAMPLE DATA ================= */
-const initialStudents = [
-  {
-    id: "CS-2023-045",
-    fullname: "Michael Chen",
-    email: "michael.c@campus.edu",
-    phone: "9876543210",
-    address: "Surat, Gujarat",
-    courseId: "CSE101",
-    courseName: "Computer Science",
-    department: "Engineering",
-    semester: "Semester 4",
-    section: "A",
-    year: "2023",
-    username: "michael.chen",
-    password: "",
-    status: true,
-  },
-];
+import api from "../api/axiosConfig";
 
 export default function StudentManagement() {
   const { open } = useSidebar();
 
-  const [students, setStudents] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? JSON.parse(saved) : initialStudents;
-  });
-
+  const [students, setStudents] = useState([]);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
-  const [editStudent, setEditStudent] = useState(null);
+  const [ editStudent, setEditStudent] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [createdCredentials, setCreatedCredentials] = useState(null);
+
+  const [departments, setDepartments] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [classes, setClasses] = useState([]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
-  }, [students]);
+    fetchStudents();
+    fetchDepartments();
+  }, []);
+
+  const fetchStudents = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get("admin/students/all");
+      setStudents(res.data.data || []);
+    } catch (err) {
+      console.error("Failed to fetch students", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchDepartments = async () => {
+    try {
+      const res = await api.get("admin/departments");
+      setDepartments(res.data.data || []);
+    } catch (err) {
+      console.error("Failed to fetch departments", err);
+    }
+  };
+
+  const fetchCoursesByDept = async (deptId) => {
+    try {
+      const res = await api.get(`admin/courses/by-department/${deptId}`);
+      setCourses(res.data.data || []);
+      setClasses([]);
+    } catch (err) {
+      console.error("Failed to fetch courses", err);
+    }
+  };
+
+  const fetchClassesByCourse = async (courseId) => {
+    try {
+      const res = await api.get(`admin/classes/by-course/${courseId}`);
+      setClasses(res.data.data || []);
+    } catch (err) {
+      console.error("Failed to fetch classes", err);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return students.filter(
       (s) =>
-        s.id.toLowerCase().includes(q) ||
-        s.fullname.toLowerCase().includes(q)
+        String(s.rollNo).toLowerCase().includes(q) ||
+        `${s.firstName} ${s.lastName}`.toLowerCase().includes(q)
     );
   }, [search, students]);
 
-  const addStudent = (data) => {
-    setStudents((prev) => [data, ...prev]);
-    setShowAdd(false);
+  const addStudent = async (dto) => {
+    try {
+      console.log("Sending DTO:", dto);
+      const res = await api.post("admin/create-student", dto);
+      if (res.data.status === "SUCCESS") {
+        setCreatedCredentials(res.data.data);
+        setShowAdd(false);
+        fetchStudents();
+      } else {
+        alert(res.data.message || "Failed to create student");
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to create student");
+    }
   };
+  const updateStudent = async (dto) => {
+  try {
+    // Note: Use studentId from the DTO to target the correct record
+    const res = await api.put(`admin/student/${dto.studentId}`, dto);
+    console.log("Update DTO:", dto); 
+    if (res.data.status === "SUCCESS") {
+      setEditStudent(null);
+      fetchStudents(); // Refresh the table
+      alert("Student updated successfully!");
+    } else {
+      alert(res.data.message || "Update failed");
+    }
+  } catch (err) {
+    console.error("Update Error:", err);
+    alert(err.response?.data?.message || "Error updating student");
+  }
+};
 
-  const updateStudent = (data) => {
-    setStudents((prev) =>
-      prev.map((s) => (s.id === data.id ? data : s))
-    );
-    setEditStudent(null);
-  };
-
-  const toggleStatus = (id) => {
-    setStudents((prev) =>
-      prev.map((s) =>
-        s.id === id ? { ...s, status: !s.status } : s
-      )
-    );
+  const toggleStatus = async (student) => {
+    try {
+      await api.put(`admin/student/${student.studentId}/toggle-status`);
+      fetchStudents();
+    } catch (err) {
+      console.error("Failed to toggle status", err);
+    }
   };
 
   return (
@@ -459,13 +491,9 @@ export default function StudentManagement() {
               Manage student login credentials and academic details
             </p>
           </div>
-
           <div className="flex items-center gap-4">
             <div className="relative w-72 hidden md:block">
-              <Search
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-              />
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -473,7 +501,6 @@ export default function StudentManagement() {
                 className="w-full h-10 pl-10 pr-4 rounded-xl border text-sm"
               />
             </div>
-
             <button
               onClick={() => setShowAdd(true)}
               className="bg-blue-600 text-white px-5 h-10 rounded-xl font-semibold hover:bg-blue-700"
@@ -485,210 +512,249 @@ export default function StudentManagement() {
       </header>
 
       {/* ================= TABLE ================= */}
-      <main className="pt-10 px-8 pb-8">
+      <main className="pt-20 px-8 pb-8">
         <div className="bg-white rounded-2xl border overflow-hidden shadow-sm">
           <table className="w-full text-sm">
             <thead className="bg-gray-100 text-gray-600">
               <tr>
+                <th className="p-4 text-left">STUDENT ID</th>
                 <th className="p-4 text-left">ROLL NO</th>
                 <th className="p-4 text-left">FULL NAME</th>
                 <th className="p-4 text-left">EMAIL</th>
                 <th className="p-4 text-left">PHONE</th>
                 <th className="p-4 text-left">COURSE</th>
-                <th className="p-4 text-left">DEPT</th>
                 <th className="p-4 text-left">SEM</th>
                 <th className="p-4 text-left">SECTION</th>
-                <th className="p-4 text-left">YEAR</th>
                 <th className="p-4 text-center">STATUS</th>
                 <th className="p-4 text-center">ACTIONS</th>
               </tr>
             </thead>
-
             <tbody>
-              {filtered.map((s) => (
-                <tr key={s.id} className="border-t hover:bg-gray-50">
-                  <td className="p-4 font-medium">{s.id}</td>
-                  <td className="p-4">{s.fullname}</td>
-                  <td className="p-4">{s.email}</td>
-                  <td className="p-4">{s.phone}</td>
-                  <td className="p-4">{s.courseName}</td>
-                  <td className="p-4">{s.department}</td>
-                  <td className="p-4">{s.semester}</td>
-                  <td className="p-4">{s.section}</td>
-                  <td className="p-4">{s.year}</td>
-
-                  <td className="p-4 text-center">
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                        s.status
-                          ? "bg-green-100 text-green-700"
-                          : "bg-gray-200 text-gray-600"
-                      }`}
-                    >
-                      {s.status ? "Active" : "Inactive"}
-                    </span>
-                  </td>
-
-                  <td className="p-4 text-center">
-                    <div className="flex justify-center gap-4">
-                      <button onClick={() => setEditStudent(s)}>
-                        <Pencil size={16} />
-                      </button>
-
-                      <button
-                        onClick={() => toggleStatus(s.id)}
-                        className={`relative w-11 h-6 rounded-full ${
-                          s.status ? "bg-green-500" : "bg-gray-300"
-                        }`}
-                      >
-                        <span
-                          className={`absolute top-0.5 h-5 w-5 bg-white rounded-full transition ${
-                            s.status ? "left-5" : "left-1"
-                          }`}
-                        />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {loading ? (
+                <tr><td colSpan={10} className="text-center py-10 text-gray-400">Loading...</td></tr>
+              ) : filtered.length === 0 ? (
+                <tr><td colSpan={10} className="text-center py-10 text-gray-400">No students found</td></tr>
+              ) : (
+                filtered.map((s) => (
+                  <tr key={s.studentId} className="border-t hover:bg-gray-50">
+                    <td className="p-4 font-medium">{s.studentId}</td>
+                    <td className="p-4">{s.rollNo}</td>
+                    <td className="p-4">{s.firstName} {s.lastName}</td>
+                    <td className="p-4">{s.email}</td>
+                    <td className="p-4">{s.phone}</td>
+                    <td className="p-4">{s.classMaster?.course?.courseName}</td>
+                    <td className="p-4">{s.classMaster?.semester}</td>
+                    <td className="p-4">{s.classMaster?.section}</td>
+                    <td className="p-4 text-center">
+                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${s.active ? "bg-green-100 text-green-700" : "bg-gray-200 text-gray-600"
+                        }`}>
+                        {s.active ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+                    <td className="p-4 text-center">
+                      <div className="flex justify-center gap-4">
+                        <button onClick={() => setEditStudent(s)} className="text-gray-500 hover:text-blue-600">
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          onClick={() => toggleStatus(s)}
+                          className={`relative w-11 h-6 rounded-full ${s.active ? "bg-green-500" : "bg-gray-300"}`}
+                        >
+                          <span className={`absolute top-0.5 h-5 w-5 bg-white rounded-full transition ${s.active ? "left-5" : "left-1"}`} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </main>
 
+      {createdCredentials && (
+        <CredentialsModal data={createdCredentials} onClose={() => setCreatedCredentials(null)} />
+      )}
+
       {showAdd && (
         <StudentModal
           title="Add New Student"
-          students={students}
+          departments={departments}
+          courses={courses}
+          classes={classes}
+          onDeptChange={fetchCoursesByDept}
+          onCourseChange={fetchClassesByCourse}
           onClose={() => setShowAdd(false)}
           onSave={addStudent}
         />
       )}
 
-      {editStudent && (
-        <StudentModal
-          title="Edit Student"
-          data={editStudent}
-          students={students}
-          isEdit
-          onClose={() => setEditStudent(null)}
-          onSave={updateStudent}
-        />
-      )}
+     {/* ================= EDIT STUDENT MODAL ================= */}
+{editStudent && (
+  <StudentModal
+    title="Edit Student"
+    data={editStudent}
+    departments={departments}
+    courses={courses}
+    classes={classes}
+    onDeptChange={fetchCoursesByDept}
+    onCourseChange={fetchClassesByCourse}
+    isEdit
+    onClose={() => setEditStudent(null)}
+    onSave={updateStudent} // <--- PASTE/UPDATE THIS LINE
+  />
+)}
+      
     </div>
   );
 }
 
-/* ================= MODAL ================= */
-function StudentModal({ title, data, students, onClose, onSave, isEdit }) {
-  const [form, setForm] = useState(
-    data || {
-      id: "",
-      fullname: "",
-      email: "",
-      phone: "",
-      address: "",
-      courseId: "",
-      courseName: "",
-      department: "",
-      semester: "",
-      section: "",
-      year: "",
-      username: "",
-      password: "",
-      confirmPassword: "",
-      status: true,
-    }
+/* ================= CREDENTIALS MODAL ================= */
+function CredentialsModal({ data, onClose }) {
+  return (
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+      <div className="bg-white w-[480px] rounded-2xl shadow-xl p-8">
+        <div className="text-center mb-6">
+          <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
+            <span className="text-green-600 text-2xl">✓</span>
+          </div>
+          <h2 className="text-lg font-bold text-gray-900">Student Created Successfully</h2>
+          <p className="text-sm text-gray-500 mt-1">Save these credentials — password won't be shown again</p>
+        </div>
+        <div className="bg-gray-50 rounded-xl p-4 space-y-2 text-sm">
+          {Object.entries(data).map(([key, value]) => (
+            <div key={key} className="flex justify-between">
+              <span className="text-gray-500 capitalize">{key}:</span>
+              <span className="font-semibold text-gray-800">{String(value)}</span>
+            </div>
+          ))}
+        </div>
+        <button
+          onClick={onClose}
+          className="mt-6 w-full py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700"
+        >
+          Done
+        </button>
+      </div>
+    </div>
   );
+}
+
+/* ================= STUDENT MODAL ================= */
+function StudentModal({ title, data, departments, courses, classes, onDeptChange, onCourseChange, onClose, onSave, isEdit }) {
+  const [form, setForm] = useState({
+      studentId: data?.studentId || null,
+    firstName: data?.firstName || "",
+    lastName: data?.lastName || "",
+    fatherName: data?.fatherName || "",
+    motherName: data?.motherName || "",
+    email: data?.email || "",
+    phone: data?.phone || "",
+    classId: data?.classMaster?.classId || "",
+    // Extract these from the nested classMaster object
+    selectedDeptId: data?.classMaster?.course?.department?.departmentId || "",
+    selectedCourseId: data?.classMaster?.course?.courseId || "",
+  });
+
+  // 👇 ADD THIS EFFECT: Trigger fetches when editing
+  useEffect(() => {
+    if (isEdit && data?.classMaster) {
+      const deptId = data.classMaster.course?.department?.departmentId;
+      const courseId = data.classMaster.course?.courseId;
+
+      if (deptId) onDeptChange(deptId);
+      if (courseId) onCourseChange(courseId);
+    }
+  }, [isEdit, data]);
 
   const [errors, setErrors] = useState({});
 
   const validate = () => {
     const e = {};
-
-    if (!form.id) e.id = "Roll number required";
-    else if (!isEdit && students.some((s) => s.id === form.id))
-      e.id = "Roll number already exists";
-
-    if (!form.fullname) e.fullname = "Full name required";
+    if (!form.firstName.trim()) e.firstName = "First name required";
+    if (!form.lastName.trim()) e.lastName = "Last name required";
+    if (!form.fatherName.trim()) e.fatherName = "Father's name required";
+    if (!form.motherName.trim()) e.motherName = "Mother's name required";
     if (!/\S+@\S+\.\S+/.test(form.email)) e.email = "Invalid email";
     if (!/^\d{10}$/.test(form.phone)) e.phone = "10 digit phone required";
-    if (!form.courseId) e.courseId = "Course required";
-    if (!form.department) e.department = "Department required";
-    if (!form.semester) e.semester = "Semester required";
-    if (!form.section) e.section = "Section required";
-    if (!form.year) e.year = "Year required";
-    if (!form.username) e.username = "Username required";
-
-    if (!isEdit) {
-      if (!form.password) e.password = "Password required";
-      if (form.password !== form.confirmPassword)
-        e.confirmPassword = "Passwords do not match";
-    }
-
+    if (!form.classId) e.classId = "Class is required";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
   const submit = () => {
     if (!validate()) return;
-    onSave(form);
+    const { selectedDeptId, selectedCourseId, ...dto } = form;
+    onSave({
+      ...dto,
+      studentId: form.studentId, 
+      classId: Number(dto.classId)
+    });
   };
 
+  
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-      <div className="bg-white w-[900px] rounded-xl shadow-lg">
-        <div className="p-6 border-b flex justify-between">
+      <div className="bg-white w-[900px] max-h-[90vh] overflow-y-auto rounded-xl shadow-lg">
+        <div className="p-6 border-b flex justify-between sticky top-0 bg-white z-10">
           <div>
             <h2 className="font-bold text-lg">{title}</h2>
-            <p className="text-sm text-gray-500">
-              Enter the student’s personal details and create their account.
-            </p>
+            <p className="text-sm text-gray-500">Enter the student's personal details and create their account.</p>
           </div>
           <button onClick={onClose}>✕</button>
         </div>
 
         <div className="p-6 grid grid-cols-3 gap-4 text-sm">
-          <Input label="Roll Number" disabled={isEdit} value={form.id} onChange={(v) => setForm({ ...form, id: v })} error={errors.id} />
-          <Input label="Full Name" value={form.fullname} onChange={(v) => setForm({ ...form, fullname: v })} error={errors.fullname} />
+          <Input label="First Name" value={form.firstName} onChange={(v) => setForm({ ...form, firstName: v })} error={errors.firstName} />
+          <Input label="Last Name" value={form.lastName} onChange={(v) => setForm({ ...form, lastName: v })} error={errors.lastName} />
           <Input label="Email Address" value={form.email} onChange={(v) => setForm({ ...form, email: v })} error={errors.email} />
+          <Input label="Phone Number" value={form.phone} numeric maxLength={10} onChange={(v) => setForm({ ...form, phone: v })} error={errors.phone} />
+          <Input label="Father's Name" value={form.fatherName} onChange={(v) => setForm({ ...form, fatherName: v })} error={errors.fatherName} />
+          <Input label="Mother's Name" value={form.motherName} onChange={(v) => setForm({ ...form, motherName: v })} error={errors.motherName} />
 
-          {/* 🔒 Phone Number FIXED HERE */}
-          <Input
-            label="Phone Number"
-            value={form.phone}
-            numeric
-            maxLength={10}
-            onChange={(v) => setForm({ ...form, phone: v })}
-            error={errors.phone}
+          {/* CASCADING DROPDOWNS */}
+          <Select
+            label="Department"
+            value={form.selectedDeptId}
+            onChange={(v) => {
+              setForm({ ...form, selectedDeptId: v, selectedCourseId: "", classId: "" });
+              onDeptChange(v);
+            }}
+            options={departments.map((d) => ({ value: d.departmentId, label: d.departmentName }))}
           />
 
-          <Input label="Address" value={form.address} onChange={(v) => setForm({ ...form, address: v })} />
-          <Select label="Course" options={COURSES.map(c => c.name)} value={form.courseName} onChange={(v) => {
-            const c = COURSES.find(x => x.name === v);
-            setForm({ ...form, courseName: v, courseId: c.id, department: c.department });
-          }} error={errors.courseId} />
-          <Select label="Department" options={[...new Set(COURSES.map(c => c.department))]} value={form.department} onChange={(v) => setForm({ ...form, department: v })} error={errors.department} />
-          <Select label="Semester" options={SEMESTERS} value={form.semester} onChange={(v) => setForm({ ...form, semester: v })} error={errors.semester} />
-          <Select label="Class / Section" options={SECTIONS} value={form.section} onChange={(v) => setForm({ ...form, section: v })} error={errors.section} />
-          <Select label="Year" options={YEARS} value={form.year} onChange={(v) => setForm({ ...form, year: v })} error={errors.year} />
+          <Select
+            label="Course"
+            value={form.selectedCourseId}
+            disabled={!form.selectedDeptId}
+            onChange={(v) => {
+              setForm({ ...form, selectedCourseId: v, classId: "" });
+              onCourseChange(v);
+            }}
+            options={courses.map((c) => ({ value: c.courseId, label: c.courseName }))}
+          />
+
+          <Select
+            label="Class (Sem + Section)"
+            value={form.classId}
+            disabled={!form.selectedCourseId}
+            onChange={(v) => setForm({ ...form, classId: v })}
+            options={classes.map((c) => ({
+              value: c.classId,
+              label: `Sem ${c.semester} — Section ${c.section}`
+            }))}
+            error={errors.classId}
+          />
+          
         </div>
 
-        <div className="px-6 pb-6 grid grid-cols-2 gap-4 text-sm border-t">
-          <Input label="Username" value={form.username} onChange={(v) => setForm({ ...form, username: v })} error={errors.username} />
-          {!isEdit && (
-            <>
-              <Input type="password" label="Password" value={form.password} onChange={(v) => setForm({ ...form, password: v })} error={errors.password} />
-              <Input type="password" label="Confirm Password" value={form.confirmPassword} onChange={(v) => setForm({ ...form, confirmPassword: v })} error={errors.confirmPassword} />
-            </>
-          )}
+        <div className="mx-6 mb-4 p-3 bg-blue-50 rounded-xl text-xs text-blue-700">
+          ℹ️ Username and password are auto-generated by the system and shown once after saving.
         </div>
 
         <div className="p-6 border-t flex justify-end gap-3">
-          <button onClick={onClose} className="px-4 py-2 border rounded-lg">
-            Cancel
-          </button>
-          <button onClick={submit} className="px-6 py-2 bg-blue-600 text-white rounded-lg">
+          <button onClick={onClose} className="px-4 py-2 border rounded-lg">Cancel</button>
+          <button onClick={submit} className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">
             {isEdit ? "Update Student" : "Save Student"}
           </button>
         </div>
@@ -701,15 +767,12 @@ function StudentModal({ title, data, students, onClose, onSave, isEdit }) {
 function Input({ label, value, onChange, error, disabled, type = "text", numeric, maxLength }) {
   const handleChange = (e) => {
     let val = e.target.value;
-
     if (numeric) {
       val = val.replace(/\D/g, "");
       if (maxLength) val = val.slice(0, maxLength);
     }
-
     onChange(val);
   };
-
   return (
     <div>
       <label className="font-medium">{label} *</label>
@@ -718,25 +781,26 @@ function Input({ label, value, onChange, error, disabled, type = "text", numeric
         disabled={disabled}
         value={value}
         onChange={handleChange}
-        className={`w-full mt-1 p-2 border rounded-lg ${error && "border-red-400"} ${disabled && "bg-gray-100"}`}
+        className={`w-full mt-1 p-2 border rounded-lg ${error ? "border-red-400" : ""} ${disabled ? "bg-gray-100" : ""}`}
       />
       {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
     </div>
   );
 }
 
-function Select({ label, options, value, onChange, error }) {
+function Select({ label, value, onChange, options, error, disabled }) {
   return (
     <div>
       <label className="font-medium">{label} *</label>
       <select
         value={value}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full mt-1 p-2 border rounded-lg ${error && "border-red-400"}`}
+        className={`w-full mt-1 p-2 border rounded-lg ${error ? "border-red-400" : ""} ${disabled ? "bg-gray-100" : ""}`}
       >
         <option value="">Select {label}</option>
         {options.map((o) => (
-          <option key={o} value={o}>{o}</option>
+          <option key={o.value} value={o.value}>{o.label}</option>
         ))}
       </select>
       {error && <p className="text-xs text-red-500 mt-1">{error}</p>}

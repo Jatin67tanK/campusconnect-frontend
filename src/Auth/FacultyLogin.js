@@ -2,12 +2,16 @@ import { useState } from "react";
 import { GraduationCap, Mail, Eye, EyeOff } from "lucide-react";
 import faculty from "../Assets/faculty.png";
 import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+
 
 export default function FacultyLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
+  const navigate = useNavigate();
 
   const validate = () => {
     const newErrors = {};
@@ -28,12 +32,37 @@ export default function FacultyLogin() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
 
-    console.log("Faculty Login:", { email, password });
-    alert("Faculty Login Successful (Frontend Validation)");
+
+    try {
+      // Call backend login API for HOD role
+      const response = await axios.post("http://localhost:8080/u/login", {
+        email:email,
+        rawPassword: password,
+        role: "FACULTY" // ensure role is sent
+      });
+
+      // Check if backend returned token correctly
+     // Token is nested inside response.data.data.token
+const token = response.data?.data?.token
+      if (!token) {
+        alert("Login failed: no token received");
+        return;
+      }
+
+      // Save token
+      localStorage.setItem("token", token);
+
+      alert("HOD Login Successful!");
+      navigate("/hod/dashboard"); // redirect to dashboard
+    } catch (error) {
+      console.error("Login error:", error.response || error);
+      alert(error.response?.data || "Login failed");
+    } finally {
+    }
   };
 
   return (

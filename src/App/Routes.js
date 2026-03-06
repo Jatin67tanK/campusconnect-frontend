@@ -67,6 +67,7 @@ import PrivacyPolicy from "../Student/Privacy";
 import TimetableManagement from "../Admin/TimetableManagement";
 import AddTimeTable from "../Admin/AddTimeTable";
 import EditTimeTable from "../Admin/EditTimeTable";
+import DepartmentManagement from "../Admin/DepartmentManagement";
 
 /* ===== Student Pages ===== */
 
@@ -119,6 +120,7 @@ export default function AppRoutes() {
           <Route path="timetablemanagement" element={<TimetableManagement />} />
           <Route path="add-timetable" element={<AddTimeTable />} />
           <Route path="edit-timetable" element={<EditTimeTable />} />
+          <Route path="department" element={<DepartmentManagement />} />
 
         </Route>
 

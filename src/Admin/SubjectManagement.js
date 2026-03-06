@@ -379,93 +379,95 @@
 //     </div>
 //   );
 // }
+
+
 import React, { useMemo, useState, useEffect } from "react";
 import { Search, Pencil } from "lucide-react";
 import { useSidebar } from "../Context/SidebarContext";
+import api from "../api/axiosConfig";
 
-/* ================= LOCAL STORAGE KEY ================= */
-const STORAGE_KEY = "subject-management-data";
-
-/* ================= DROPDOWN DATA ================= */
-const COURSES = ["B.Tech", "M.Tech", "BCA", "MCA"];
 const SEMESTERS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"];
-
-/* 🔽 FACULTY DROPDOWN DATA (ADDED) */
-const FACULTIES = [
-  "Dr. Alan Turing",
-  "Prof. Grace Hopper",
-  "Dr. Dennis Ritchie",
-  "Prof. James Gosling",
-  "Dr. Bjarne Stroustrup",
-];
-
-/* ================= SAMPLE DATA ================= */
-const initialSubjects = [
-  {
-    code: "CS101",
-    name: "Intro to Computer Science",
-    course: "B.Tech",
-    semester: "1st",
-    faculty: "Dr. Alan Turing",
-    status: true,
-  },
-  {
-    code: "CS102",
-    name: "Data Structures",
-    course: "B.Tech",
-    semester: "2nd",
-    faculty: "Prof. Grace Hopper",
-    status: true,
-  },
-];
 
 export default function SubjectManagement() {
   const { open } = useSidebar();
 
-  const [subjects, setSubjects] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? JSON.parse(saved) : initialSubjects;
-  });
-
+  const [subjects, setSubjects] = useState([]);
+  const [courses, setCourses] = useState([]);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [editSubject, setEditSubject] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(subjects));
-  }, [subjects]);
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    fetchSubjects();
+    fetchCourses();
   }, []);
+
+  const fetchSubjects = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get("admin/subjects");
+      setSubjects(res.data.data || []);
+    } catch (err) {
+      console.error("Failed to fetch subjects", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchCourses = async () => {
+    try {
+      const res = await api.get("admin/courses");
+      setCourses(res.data.data || []);
+    } catch (err) {
+      console.error("Failed to fetch courses", err);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return subjects.filter(
       (s) =>
-        s.code.toLowerCase().includes(q) ||
-        s.name.toLowerCase().includes(q)
+        String(s.subjectId).toLowerCase().includes(q) ||
+        s.subjectName?.toLowerCase().includes(q)
     );
   }, [search, subjects]);
 
-  const addSubject = (data) => {
-    setSubjects((prev) => [data, ...prev]);
-    setShowAdd(false);
+  const addSubject = async (data) => {
+    try {
+      const res = await api.post("admin/subject", data);
+      if (res.data.status === "SUCCESS") {
+        setShowAdd(false);
+        fetchSubjects();
+      } else {
+        alert(res.data.message || "Failed to create subject");
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to create subject");
+    }
   };
 
-  const updateSubject = (data) => {
-    setSubjects((prev) =>
-      prev.map((s) => (s.code === data.code ? data : s))
-    );
-    setEditSubject(null);
+  const updateSubject = async (data) => {
+    try {
+      const res = await api.put(`admin/subject/${data.subjectId}`, data);
+      if (res.data.status === "SUCCESS") {
+        setEditSubject(null);
+        fetchSubjects();
+      } else {
+        alert(res.data.message || "Failed to update subject");
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to update subject");
+    }
   };
 
-  const toggleStatus = (code) => {
-    setSubjects((prev) =>
-      prev.map((s) =>
-        s.code === code ? { ...s, status: !s.status } : s
-      )
-    );
+  const toggleStatus = async (s) => {
+    try {
+      await api.put(`admin/subject/${s.subjectId}/toggle-status`);
+      fetchSubjects();
+    } catch (err) {
+      console.error("Failed to toggle status", err);
+    }
   };
 
   return (
@@ -509,7 +511,7 @@ export default function SubjectManagement() {
       </header>
 
       {/* ================= TABLE ================= */}
-      <main className="pt-10 px-8 pb-8">
+      <main className="pt-20 px-8 pb-8">
         <div className="bg-white rounded-2xl border overflow-hidden shadow-sm">
           <table className="w-full text-sm">
             <thead className="bg-gray-100 text-gray-600">
@@ -525,50 +527,46 @@ export default function SubjectManagement() {
             </thead>
 
             <tbody>
-              {filtered.map((s) => (
-                <tr key={s.code} className="border-t hover:bg-gray-50 transition">
-                  <td className="p-4 font-medium">{s.code}</td>
-                  <td className="p-4">{s.name}</td>
-                  <td className="p-4">{s.course}</td>
-                  <td className="p-4">{s.semester}</td>
-                  <td className="p-4">{s.faculty}</td>
+              {loading ? (
+                <tr><td colSpan={7} className="text-center py-10 text-gray-400">Loading...</td></tr>
+              ) : filtered.length === 0 ? (
+                <tr><td colSpan={7} className="text-center py-10 text-gray-400">No subjects found</td></tr>
+              ) : (
+                filtered.map((s) => (
+                  <tr key={s.subjectId} className="border-t hover:bg-gray-50 transition">
+                    <td className="p-4 font-medium">{s.subjectId}</td>
+                    <td className="p-4">{s.subjectName}</td>
 
-                  <td className="p-4 text-center">
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-semibold
-                      ${
-                        s.status
-                          ? "bg-green-100 text-green-700"
-                          : "bg-gray-200 text-gray-600"
-                      }`}
-                    >
-                      {s.status ? "Active" : "Inactive"}
-                    </span>
-                  </td>
+                    {/* Directly access the flat keys from your Java Map */}
+                    <td className="p-4">{s.courseName || "—"}</td>
+                    <td className="p-4">{s.semester || "—"}</td>
+                    <td className="p-4">{s.facultyName || "—"}</td>
 
-                  <td className="p-4 text-center">
-                    <div className="flex justify-center gap-4">
-                      <button
-                        onClick={() => setEditSubject(s)}
-                        className="text-gray-500 hover:text-violet-600"
-                      >
-                        <Pencil size={16} />
-                      </button>
+                    <td className="p-4 text-center">
+                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${s.active ? "bg-green-100 text-green-700" : "bg-gray-200 text-gray-600"
+                        }`}>
+                        {s.active ? "Active" : "Inactive"}
+                      </span>
+                    </td>
 
-                      <button
-                        onClick={() => toggleStatus(s.code)}
-                        className={`relative w-11 h-6 rounded-full
-                        ${s.status ? "bg-green-500" : "bg-gray-300"}`}
-                      >
-                        <span
-                          className={`absolute top-0.5 h-5 w-5 bg-white rounded-full transition
-                          ${s.status ? "left-5" : "left-1"}`}
-                        />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    {/* ACTIONS Toggle - Use s.active directly */}
+                    <td className="p-4 text-center">
+                      <div className="flex justify-center gap-4">
+                        <button onClick={() => setEditSubject(s)} className="text-gray-500 hover:text-violet-600">
+                          <Pencil size={16} />
+                        </button>
+
+                        <button
+                          onClick={() => toggleStatus(s)}
+                          className={`relative w-11 h-6 rounded-full transition ${s.active ? "bg-green-500" : "bg-gray-300"}`}
+                        >
+                          <span className={`absolute top-0.5 h-5 w-5 bg-white rounded-full transition ${s.active ? "left-5" : "left-1"}`} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -577,7 +575,7 @@ export default function SubjectManagement() {
       {showAdd && (
         <SubjectModal
           title="Add New Subject"
-          subjects={subjects}
+          courses={courses}
           onClose={() => setShowAdd(false)}
           onSave={addSubject}
         />
@@ -587,7 +585,7 @@ export default function SubjectManagement() {
         <SubjectModal
           title="Edit Subject"
           data={editSubject}
-          subjects={subjects}
+          courses={courses}
           isEdit
           onClose={() => setEditSubject(null)}
           onSave={updateSubject}
@@ -598,32 +596,40 @@ export default function SubjectManagement() {
 }
 
 /* ================= MODAL ================= */
-function SubjectModal({ title, data, subjects, onClose, onSave, isEdit }) {
+function SubjectModal({ title, data, courses, onClose, onSave, isEdit }) {
   const [form, setForm] = useState(
-    data || {
-      code: "",
-      name: "",
-      course: "",
-      semester: "",
-      faculty: "",
-      status: true,
-    }
+    data
+      ? {
+        subjectId: data.subjectId,
+        subjectName: data.subjectName || "",
+        courseId: data.classMaster?.course?.courseId || "", // Access nested data
+        semester: data.classMaster?.semester?.toString() || "", // Access nested data
+        facultyId: data.faculty?.facultyId || "",
+      }
+      : {
+        subjectName: "",
+        courseId: "",
+        semester: "",
+        facultyId: "",
+      }
   );
 
+  const [faculties, setFaculties] = useState([]);
   const [errors, setErrors] = useState({});
+
+  useEffect(() => {
+    api.get("admin/faculties")
+      .then((res) => setFaculties(res.data.data || []))
+      .catch(() => { });
+  }, []);
 
   const validate = () => {
     const e = {};
-
-    if (!form.code) e.code = "Subject code is required";
-    else if (!isEdit && subjects.some((s) => s.code === form.code))
-      e.code = "Subject code already exists";
-
-    if (!form.name) e.name = "Subject name is required";
-    if (!form.course) e.course = "Course is required";
+    if (!form.subjectCode?.trim()) e.subjectCode = "Subject code is required";
+    if (!form.subjectName?.trim()) e.subjectName = "Subject name is required";
+    if (!form.courseId) e.courseId = "Course is required";
     if (!form.semester) e.semester = "Semester is required";
-    if (!form.faculty) e.faculty = "Faculty is required";
-
+    if (!form.facultyId) e.facultyId = "Faculty is required";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -640,71 +646,50 @@ function SubjectModal({ title, data, subjects, onClose, onSave, isEdit }) {
           <div>
             <h2 className="font-bold text-lg">{title}</h2>
             <p className="text-sm text-gray-500">
-              {isEdit
-                ? "Update subject details"
-                : "Create a new academic subject"}
+              {isEdit ? "Update subject details" : "Create a new academic subject"}
             </p>
           </div>
           <button onClick={onClose}>✕</button>
         </div>
 
         <div className="p-6 grid grid-cols-2 gap-4 text-sm">
-
           {/* Subject Code */}
           <div>
             <label className="font-medium">Subject Code *</label>
             <input
               disabled={isEdit}
-              value={form.code}
-              onChange={(e) =>
-                setForm({ ...form, code: e.target.value })
-              }
-              className={`w-full mt-1 p-2 border rounded-lg ${
-                errors.code ? "border-red-400" : ""
-              }`}
+              value={form.subjectCode}
+              onChange={(e) => setForm({ ...form, subjectCode: e.target.value })}
+              className={`w-full mt-1 p-2 border rounded-lg ${errors.subjectCode ? "border-red-400" : ""} ${isEdit ? "bg-gray-100" : ""}`}
             />
-            {errors.code && (
-              <p className="text-xs text-red-500 mt-1">{errors.code}</p>
-            )}
+            {errors.subjectCode && <p className="text-xs text-red-500 mt-1">{errors.subjectCode}</p>}
           </div>
 
           {/* Subject Name */}
           <div>
             <label className="font-medium">Subject Name *</label>
             <input
-              value={form.name}
-              onChange={(e) =>
-                setForm({ ...form, name: e.target.value })
-              }
-              className={`w-full mt-1 p-2 border rounded-lg ${
-                errors.name ? "border-red-400" : ""
-              }`}
+              value={form.subjectName}
+              onChange={(e) => setForm({ ...form, subjectName: e.target.value })}
+              className={`w-full mt-1 p-2 border rounded-lg ${errors.subjectName ? "border-red-400" : ""}`}
             />
-            {errors.name && (
-              <p className="text-xs text-red-500 mt-1">{errors.name}</p>
-            )}
+            {errors.subjectName && <p className="text-xs text-red-500 mt-1">{errors.subjectName}</p>}
           </div>
 
           {/* Course */}
           <div>
             <label className="font-medium">Course *</label>
             <select
-              value={form.course}
-              onChange={(e) =>
-                setForm({ ...form, course: e.target.value })
-              }
-              className={`w-full mt-1 p-2 border rounded-lg ${
-                errors.course ? "border-red-400" : ""
-              }`}
+              value={form.courseId}
+              onChange={(e) => setForm({ ...form, courseId: e.target.value })}
+              className={`w-full mt-1 p-2 border rounded-lg ${errors.courseId ? "border-red-400" : ""}`}
             >
               <option value="">Select Course</option>
-              {COURSES.map((c) => (
-                <option key={c} value={c}>{c}</option>
+              {courses.map((c) => (
+                <option key={c.courseId} value={c.courseId}>{c.courseName}</option>
               ))}
             </select>
-            {errors.course && (
-              <p className="text-xs text-red-500 mt-1">{errors.course}</p>
-            )}
+            {errors.courseId && <p className="text-xs text-red-500 mt-1">{errors.courseId}</p>}
           </div>
 
           {/* Semester */}
@@ -712,43 +697,31 @@ function SubjectModal({ title, data, subjects, onClose, onSave, isEdit }) {
             <label className="font-medium">Semester *</label>
             <select
               value={form.semester}
-              onChange={(e) =>
-                setForm({ ...form, semester: e.target.value })
-              }
-              className={`w-full mt-1 p-2 border rounded-lg ${
-                errors.semester ? "border-red-400" : ""
-              }`}
+              onChange={(e) => setForm({ ...form, semester: e.target.value })}
+              className={`w-full mt-1 p-2 border rounded-lg ${errors.semester ? "border-red-400" : ""}`}
             >
               <option value="">Select Semester</option>
               {SEMESTERS.map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
-            {errors.semester && (
-              <p className="text-xs text-red-500 mt-1">{errors.semester}</p>
-            )}
+            {errors.semester && <p className="text-xs text-red-500 mt-1">{errors.semester}</p>}
           </div>
 
-          {/* 🔽 FACULTY DROPDOWN */}
+          {/* Faculty */}
           <div>
             <label className="font-medium">Assigned Faculty *</label>
             <select
-              value={form.faculty}
-              onChange={(e) =>
-                setForm({ ...form, faculty: e.target.value })
-              }
-              className={`w-full mt-1 p-2 border rounded-lg ${
-                errors.faculty ? "border-red-400" : ""
-              }`}
+              value={form.facultyId}
+              onChange={(e) => setForm({ ...form, facultyId: e.target.value })}
+              className={`w-full mt-1 p-2 border rounded-lg ${errors.facultyId ? "border-red-400" : ""}`}
             >
               <option value="">Select Faculty</option>
-              {FACULTIES.map((f) => (
-                <option key={f} value={f}>{f}</option>
+              {faculties.map((f) => (
+                <option key={f.facultyId} value={f.facultyId}>{f.facultyName}</option>
               ))}
             </select>
-            {errors.faculty && (
-              <p className="text-xs text-red-500 mt-1">{errors.faculty}</p>
-            )}
+            {errors.facultyId && <p className="text-xs text-red-500 mt-1">{errors.facultyId}</p>}
           </div>
         </div>
 
@@ -758,7 +731,7 @@ function SubjectModal({ title, data, subjects, onClose, onSave, isEdit }) {
           </button>
           <button
             onClick={submit}
-            className="px-5 py-2 bg-violet-600 text-white rounded-lg"
+            className="px-5 py-2 bg-violet-600 text-white rounded-lg font-semibold hover:bg-violet-700"
           >
             {isEdit ? "Update Subject" : "Save Subject"}
           </button>
