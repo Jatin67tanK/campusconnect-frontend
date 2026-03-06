@@ -49,12 +49,17 @@ export default function DepartmentManagement() {
     }
   };
 
-  const fetchHods = async () => {
+const fetchHods = async () => {
     try {
+      // try your actual HOD endpoint — change if different
       const res = await axios.get(`${API}/hods`, authHeaders());
-      setHods(res.data.data || []);
-    } catch {
-      setHods([]);
+      console.log("HODs raw response:", res.data);
+      // handle different response structures
+      const data = res.data?.data || res.data?.content || res.data || [];
+      setHods(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.log("HODs fetch failed:", err.response?.status, err.response?.data);
+      setHods([]); // silently fail — dropdown shows empty
     }
   };
 
@@ -78,7 +83,8 @@ export default function DepartmentManagement() {
   const saveDepartment = async (data) => {
     try {
       if (data.departmentId) {
-        await axios.put(`${API}/department/${data.departmentId}`, data, authHeaders());
+        const { departmentId, ...body } = data;
+        await axios.put(`${API}/department/${departmentId}`, body, authHeaders());
       } else {
         await axios.post(`${API}/department`, data, authHeaders());
       }
@@ -368,7 +374,12 @@ function DepartmentModal({ data, hods, onClose, onSave }) {
 
   const submit = () => {
     if (!validate()) return;
-    onSave({ ...form, hodId: form.hodId || null });
+    const payload = {
+      departmentName: form.departmentName,
+      hodId: form.hodId ? Number(form.hodId) : null,
+    };
+    if (form.departmentId) payload.departmentId = form.departmentId;
+    onSave(payload);
   };
 
   return (
