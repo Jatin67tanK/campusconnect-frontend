@@ -1,96 +1,98 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-
-const entriesData = [
-  { id: 1, course: "B.Tech CS", sem: "4th", sec: "A", subject: "Data Structures", faculty: "Dr. Sarah Jenkins", day: "Mon", time: "09:00 - 10:30", room: "L-204" },
-  { id: 2, course: "B.Tech CS", sem: "4th", sec: "A", subject: "Algorithms", faculty: "Prof. Michael Chen", day: "Mon", time: "10:45 - 12:15", room: "L-204" },
-  { id: 3, course: "B.Tech CS", sem: "6th", sec: "B", subject: "AI & ML", faculty: "Dr. Robert Downey", day: "Tue", time: "09:00 - 11:00", room: "Lab-01" },
-  { id: 4, course: "B.E. EE", sem: "2nd", sec: "A", subject: "Circuit Theory", faculty: "Prof. Elena Gilbert", day: "Wed", time: "14:00 - 15:30", room: "A-101" },
-  { id: 5, course: "B.Tech CS", sem: "8th", sec: "C", subject: "Cloud Computing", faculty: "Dr. Alan Turing", day: "Thu", time: "11:00 - 12:30", room: "L-305" },
-  { id: 6, course: "BCA", sem: "2nd", sec: "A", subject: "DBMS", faculty: "Prof. Raj Mehta", day: "Fri", time: "09:30 - 10:30", room: "B-201" },
-  { id: 7, course: "BCA", sem: "4th", sec: "B", subject: "Operating Systems", faculty: "Dr. Neha Patel", day: "Sat", time: "10:30 - 12:00", room: "Lab-02" },
-  { id: 8, course: "MBA", sem: "1st", sec: "A", subject: "Management Principles", faculty: "Prof. Karan Shah", day: "Mon", time: "13:00 - 14:30", room: "C-101" },
-  { id: 9, course: "MBA", sem: "3rd", sec: "A", subject: "Business Analytics", faculty: "Dr. Priya Iyer", day: "Tue", time: "15:00 - 16:30", room: "C-202" },
-  { id: 10, course: "B.Com", sem: "5th", sec: "C", subject: "Taxation", faculty: "Prof. Amit Verma", day: "Wed", time: "11:30 - 12:30", room: "D-105" },
-];
+import api from "../api/axiosConfig";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function TimetableManagement() {
   const navigate = useNavigate();
 
-  const [tempFilters, setTempFilters] = useState({
-    course: "",
-    sem: "",
-    sec: "",
-    day: "",
-  });
+  const [entries,     setEntries]     = useState([]);
+  const [loading,     setLoading]     = useState(true);
+  const [deleting,    setDeleting]    = useState(null);
 
-  const [appliedFilters, setAppliedFilters] = useState({
-    course: "",
-    sem: "",
-    sec: "",
-    day: "",
-  });
-
+  const [tempFilters, setTempFilters] = useState({ course: "", sem: "", sec: "", day: "" });
+  const [appliedFilters, setAppliedFilters] = useState({ course: "", sem: "", sec: "", day: "" });
   const [currentPage, setCurrentPage] = useState(1);
   const entriesPerPage = 5;
 
-  /* ✅ DYNAMIC DROPDOWNS */
-  const courses = [...new Set(entriesData.map(e => e.course))];
+  useEffect(() => {
+    fetchTimetable();
+  }, []);
 
-  const semesters = [
-    ...new Set(
-      entriesData
-        .filter(e => !tempFilters.course || e.course === tempFilters.course)
-        .map(e => e.sem)
-    ),
-  ];
+  const fetchTimetable = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get("admin/timetable");
+      setEntries(res.data.data || []);
+    } catch (err) {
+      console.error("Failed to fetch timetable", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const sections = [
-    ...new Set(
-      entriesData
-        .filter(e =>
-          (!tempFilters.course || e.course === tempFilters.course) &&
-          (!tempFilters.sem || e.sem === tempFilters.sem)
-        )
-        .map(e => e.sec)
-    ),
-  ];
+  const handleDelete = async (id) => {
+    if (!window.confirm("Delete this timetable entry?")) return;
+    try {
+      setDeleting(id);
+      await api.delete(`admin/timetable/${id}`);
+      setEntries((prev) => prev.filter((e) => e.timetableId !== id));
+    } catch (err) {
+      alert("Failed to delete entry");
+    } finally {
+      setDeleting(null);
+    }
+  };
 
-  /* ✅ FILTER ENGINE */
+  // ── DYNAMIC DROPDOWNS from API data ───────────────────────────────────
+  const courses = [...new Set(
+    entries.map((e) => e.classMaster?.course?.courseName).filter(Boolean)
+  )];
+
+  const semesters = [...new Set(
+    entries
+      .filter((e) => !tempFilters.course || e.classMaster?.course?.courseName === tempFilters.course)
+      .map((e) => e.classMaster?.semester)
+      .filter(Boolean)
+  )];
+
+  const sections = [...new Set(
+    entries
+      .filter((e) =>
+        (!tempFilters.course || e.classMaster?.course?.courseName === tempFilters.course) &&
+        (!tempFilters.sem    || String(e.classMaster?.semester) === tempFilters.sem)
+      )
+      .map((e) => e.classMaster?.section)
+      .filter(Boolean)
+  )];
+
+  // ── FILTER ENGINE ──────────────────────────────────────────────────────
   const filteredEntries = useMemo(() => {
-    return entriesData.filter(entry =>
-      (!appliedFilters.course || entry.course === appliedFilters.course) &&
-      (!appliedFilters.sem || entry.sem === appliedFilters.sem) &&
-      (!appliedFilters.sec || entry.sec === appliedFilters.sec) &&
-      (!appliedFilters.day || entry.day === appliedFilters.day)
+    return entries.filter((e) =>
+      (!appliedFilters.course || e.classMaster?.course?.courseName === appliedFilters.course) &&
+      (!appliedFilters.sem    || String(e.classMaster?.semester)    === appliedFilters.sem) &&
+      (!appliedFilters.sec    || e.classMaster?.section             === appliedFilters.sec) &&
+      (!appliedFilters.day    || e.day                              === appliedFilters.day)
     );
-  }, [appliedFilters]);
+  }, [entries, appliedFilters]);
 
-  /* ✅ PAGINATION */
-  const totalPages = Math.ceil(filteredEntries.length / entriesPerPage);
-
-  const indexOfLast = currentPage * entriesPerPage;
+  // ── PAGINATION ─────────────────────────────────────────────────────────
+  const totalPages   = Math.ceil(filteredEntries.length / entriesPerPage);
+  const indexOfLast  = currentPage * entriesPerPage;
   const indexOfFirst = indexOfLast - entriesPerPage;
-
   const currentEntries = filteredEntries.slice(indexOfFirst, indexOfLast);
 
-  /* ✅ FILTER HANDLERS */
   const handleTempFilterChange = (key, value) => {
-    setTempFilters(prev => ({
+    setTempFilters((prev) => ({
       ...prev,
       [key]: value,
       ...(key === "course" && { sem: "", sec: "" }),
-      ...(key === "sem" && { sec: "" }),
+      ...(key === "sem"    && { sec: "" }),
     }));
   };
 
-  const applyFilters = () => {
-    setAppliedFilters(tempFilters);
-    setCurrentPage(1);
-  };
-
+  const applyFilters = () => { setAppliedFilters(tempFilters); setCurrentPage(1); };
   const resetFilters = () => {
     const empty = { course: "", sem: "", sec: "", day: "" };
     setTempFilters(empty);
@@ -102,62 +104,71 @@ export default function TimetableManagement() {
     <div className="bg-gray-50 min-h-screen p-6 space-y-6">
 
       <div>
-        <h1 className="text-2xl font-semibold text-gray-800">
-          Timetable Management
-        </h1>
-        <p className="text-sm text-blue-600">
-          Manage and schedule academic sessions across departments.
-        </p>
+        <h1 className="text-2xl font-semibold text-gray-800">Timetable Management</h1>
+        <p className="text-sm text-blue-600">Manage and schedule academic sessions across departments.</p>
       </div>
 
-      {/* FILTER */}
+      {/* ── FILTERS ─────────────────────────────────────────────────── */}
       <div className="bg-white rounded-xl border shadow-sm p-5">
-        <h2 className="font-semibold text-gray-700 mb-4">
-          Filter Section
-        </h2>
-
+        <h2 className="font-semibold text-gray-700 mb-4">Filter Section</h2>
         <div className="grid grid-cols-5 gap-4">
 
-          <select className="input" value={tempFilters.course} onChange={e => handleTempFilterChange("course", e.target.value)}>
-            <option value="">Select Course</option>
-            {courses.map(course => <option key={course}>{course}</option>)}
+          <select
+            className="input"
+            value={tempFilters.course}
+            onChange={(e) => handleTempFilterChange("course", e.target.value)}
+          >
+            <option value="">All Courses</option>
+            {courses.map((c) => <option key={c}>{c}</option>)}
           </select>
 
-          <select className="input" value={tempFilters.sem} onChange={e => handleTempFilterChange("sem", e.target.value)}>
-            <option value="">Select Semester</option>
-            {semesters.map(sem => <option key={sem}>{sem}</option>)}
+          <select
+            className="input"
+            value={tempFilters.sem}
+            onChange={(e) => handleTempFilterChange("sem", e.target.value)}
+          >
+            <option value="">All Semesters</option>
+            {semesters.map((s) => <option key={s} value={s}>Sem {s}</option>)}
           </select>
 
-          <select className="input" value={tempFilters.sec} onChange={e => handleTempFilterChange("sec", e.target.value)}>
-            <option value="">Select Section</option>
-            {sections.map(sec => <option key={sec}>{sec}</option>)}
+          <select
+            className="input"
+            value={tempFilters.sec}
+            onChange={(e) => handleTempFilterChange("sec", e.target.value)}
+          >
+            <option value="">All Sections</option>
+            {sections.map((s) => <option key={s}>Sec {s}</option>)}
           </select>
 
-          <select className="input" value={tempFilters.day} onChange={e => handleTempFilterChange("day", e.target.value)}>
-            <option value="">Select Day</option>
-            {days.map(day => <option key={day}>{day}</option>)}
+          <select
+            className="input"
+            value={tempFilters.day}
+            onChange={(e) => handleTempFilterChange("day", e.target.value)}
+          >
+            <option value="">All Days</option>
+            {days.map((d) => <option key={d}>{d}</option>)}
           </select>
 
           <div className="flex gap-2">
-            <button onClick={applyFilters} className="btn-primary w-full">
-              Apply Filter
-            </button>
-            <button onClick={resetFilters} className="btn-secondary w-full">
-              Reset
-            </button>
+            <button onClick={applyFilters} className="btn-primary w-full">Apply</button>
+            <button onClick={resetFilters} className="btn-secondary w-full">Reset</button>
           </div>
 
         </div>
       </div>
 
-      {/* TABLE */}
+      {/* ── TABLE ───────────────────────────────────────────────────── */}
       <div className="bg-white rounded-xl border shadow-sm">
 
         <div className="flex justify-between items-center p-5 border-b">
           <h2 className="font-semibold text-gray-700">
             Schedule Entries
+            {!loading && (
+              <span className="ml-2 text-sm font-normal text-gray-400">
+                ({filteredEntries.length} entries)
+              </span>
+            )}
           </h2>
-
           <button
             onClick={() => navigate("/admin/add-timetable")}
             className="btn-primary"
@@ -182,58 +193,98 @@ export default function TimetableManagement() {
           </thead>
 
           <tbody>
-            {currentEntries.map(entry => (
-              <tr key={entry.id} className="border-b hover:bg-gray-50">
-                <td className="td">{entry.course}</td>
-                <td className="td">{entry.sem}</td>
-                <td className="td">{entry.sec}</td>
-                <td className="td font-medium">{entry.subject}</td>
-                <td className="td">{entry.faculty}</td>
-                <td className="td">{entry.day}</td>
-                <td className="td">{entry.time}</td>
-                <td className="td">{entry.room}</td>
-                <td className="td text-blue-600">
-                     <button
-            onClick={() => navigate("/admin/edit-timetable")}
-            
-          >
-          ✏️
-          </button> 🗑️ 
-             </td>
+            {loading ? (
+              <tr>
+                <td colSpan={9} className="text-center py-10 text-gray-400">
+                  Loading...
+                </td>
               </tr>
-            ))}
+            ) : currentEntries.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="text-center py-10 text-gray-400">
+                  No timetable entries found
+                </td>
+              </tr>
+            ) : (
+              currentEntries.map((entry) => (
+                <tr key={entry.timetableId} className="border-b hover:bg-gray-50">
+                  <td className="td">{entry.classMaster?.course?.courseName}</td>
+                  <td className="td">{entry.classMaster?.semester}</td>
+                  <td className="td">{entry.classMaster?.section}</td>
+                  <td className="td font-medium">{entry.subject?.subjectName}</td>
+                  {/* ── BUG FIX: was entry.faculty?.fullName ── */}
+                  <td className="td">{entry.faculty?.facultyName}</td>
+                  <td className="td">{entry.day}</td>
+                  <td className="td">{entry.timeSlot}</td>
+                  <td className="td">{entry.room}</td>
+                  <td className="td">
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => navigate("/admin/edit-timetable", {
+                          state: {
+                            entry,                          // full object
+                            entryId: entry.timetableId,    // fallback for refresh
+                          },
+                        })}
+                        className="text-blue-500 hover:text-blue-700 text-base"
+                        title="Edit"
+                      >
+                        ✏️
+                      </button>
+                      <button
+                        onClick={() => handleDelete(entry.timetableId)}
+                        disabled={deleting === entry.timetableId}
+                        className="text-red-500 hover:text-red-700 text-base disabled:opacity-40"
+                        title="Delete"
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
 
-        {/* PAGINATION */}
-        <div className="flex justify-between items-center p-4">
+        {/* ── PAGINATION ───────────────────────────────────────────── */}
+        {!loading && filteredEntries.length > 0 && (
+          <div className="flex justify-between items-center p-4 border-t">
+            <span className="text-sm text-gray-500">
+              Showing {indexOfFirst + 1} to{" "}
+              {Math.min(indexOfLast, filteredEntries.length)} of{" "}
+              {filteredEntries.length} entries
+            </span>
 
-          <span className="text-sm text-gray-500">
-            Showing {filteredEntries.length === 0 ? 0 : indexOfFirst + 1} to{" "}
-            {Math.min(indexOfLast, filteredEntries.length)} of{" "}
-            {filteredEntries.length} entries
-          </span>
-
-          <div className="flex gap-2">
-            <button onClick={() => setCurrentPage(p => Math.max(p - 1, 1))} className="btn-secondary">
-              Previous
-            </button>
-
-            {[...Array(totalPages)].map((_, i) => (
+            <div className="flex gap-2">
               <button
-                key={i}
-                onClick={() => setCurrentPage(i + 1)}
-                className={currentPage === i + 1 ? "btn-primary px-4" : "btn-secondary px-4"}
+                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                disabled={currentPage === 1}
+                className="btn-secondary disabled:opacity-40"
               >
-                {i + 1}
+                Previous
               </button>
-            ))}
 
-            <button onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))} className="btn-secondary">
-              Next
-            </button>
+              {[...Array(totalPages)].map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setCurrentPage(i + 1)}
+                  className={currentPage === i + 1 ? "btn-primary px-4" : "btn-secondary px-4"}
+                >
+                  {i + 1}
+                </button>
+              ))}
+
+              <button
+                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+                disabled={currentPage === totalPages}
+                className="btn-secondary disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
       </div>
     </div>

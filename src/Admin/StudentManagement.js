@@ -361,8 +361,8 @@
 //     </div>
 //   );
 // }
-import React, { useMemo, useState, useEffect } from "react";
-import { Search, Pencil } from "lucide-react";
+import React, { useMemo, useState, useEffect, useRef } from "react";
+import { Search, Pencil, Filter, X, ChevronDown } from "lucide-react";
 import { useSidebar } from "../Context/SidebarContext";
 import api from "../api/axiosConfig";
 
@@ -372,7 +372,7 @@ export default function StudentManagement() {
   const [students, setStudents] = useState([]);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
-  const [ editStudent, setEditStudent] = useState(null);
+  const [editStudent, setEditStudent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [createdCredentials, setCreatedCredentials] = useState(null);
 
@@ -380,16 +380,44 @@ export default function StudentManagement() {
   const [courses, setCourses] = useState([]);
   const [classes, setClasses] = useState([]);
 
-  useEffect(() => {
-    fetchStudents();
-    fetchDepartments();
-  }, []);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
+  const PAGE_SIZE = 10;
 
-  const fetchStudents = async () => {
+  // ── FILTER STATE ────────────────────────────────────────────────────────────
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState({
+    status: "",        // "active" | "inactive" | ""
+    courseId: "",
+    semester: "",
+    section: "",
+    departmentId: "",
+  });
+  const [filterCourses, setFilterCourses] = useState([]);
+  const [filterClasses, setFilterClasses] = useState([]);
+  const [activeFilterCount, setActiveFilterCount] = useState(0);
+
+  useEffect(() => {
+    fetchStudents(currentPage);
+    fetchDepartments();
+  }, [currentPage]);
+
+  // Count active filters
+  useEffect(() => {
+    const count = Object.values(filters).filter((v) => v !== "").length;
+    setActiveFilterCount(count);
+  }, [filters]);
+
+  const fetchStudents = async (page = 0) => {
     try {
       setLoading(true);
-      const res = await api.get("admin/students/all");
-      setStudents(res.data.data || []);
+      const res = await api.get(`admin/students/all?page=${page}&size=${PAGE_SIZE}`);
+      const data = res.data.data;
+      setStudents(data.students || []);
+      setCurrentPage(data.currentPage);
+      setTotalPages(data.totalPages);
+      setTotalElements(data.totalElements);
     } catch (err) {
       console.error("Failed to fetch students", err);
     } finally {
@@ -425,23 +453,93 @@ export default function StudentManagement() {
     }
   };
 
+  // ── FILTER: courses for filter panel ────────────────────────────────────────
+  const fetchFilterCoursesByDept = async (deptId) => {
+    try {
+      const res = await api.get(`admin/courses/by-department/${deptId}`);
+      setFilterCourses(res.data.data || []);
+      setFilterClasses([]);
+    } catch (err) {
+      console.error("Failed to fetch filter courses", err);
+    }
+  };
+
+  const fetchFilterClassesByCourse = async (courseId) => {
+    try {
+      const res = await api.get(`admin/classes/by-course/${courseId}`);
+      setFilterClasses(res.data.data || []);
+    } catch (err) {
+      console.error("Failed to fetch filter classes", err);
+    }
+  };
+
+  const clearFilters = () => {
+    setFilters({ status: "", courseId: "", semester: "", section: "", departmentId: "" });
+    setFilterCourses([]);
+    setFilterClasses([]);
+  };
+
+  // ── SEARCH + FILTER (client-side on current page) ──────────────────────────
   const filtered = useMemo(() => {
-    const q = search.toLowerCase();
-    return students.filter(
-      (s) =>
+    let result = students;
+
+    // Search across ALL fields
+    if (search.trim()) {
+      console.log("Applying search filter with query:", result, search);
+      const q = search.toLowerCase();
+      result = result.filter((s) =>
+        String(s.studentId).toLowerCase().includes(q) ||
         String(s.rollNo).toLowerCase().includes(q) ||
-        `${s.firstName} ${s.lastName}`.toLowerCase().includes(q)
-    );
-  }, [search, students]);
+        `${s.firstName} ${s.lastName}`.toLowerCase().includes(q) ||
+        (s.email || "").toLowerCase().includes(q) ||
+        (s.phone || "").toLowerCase().includes(q) ||
+        (s.classMaster?.course?.courseName || "").toLowerCase().includes(q) ||
+        (s.classMaster?.course?.department?.departmentName || "").toLowerCase().includes(q) ||
+        String(s.classMaster?.semester || "").toLowerCase().includes(q) ||
+        (s.classMaster?.section || "").toLowerCase().includes(q) ||
+        (s.fatherName || "").toLowerCase().includes(q) ||
+        (s.motherName || "").toLowerCase().includes(q)
+      );
+    }
+
+    // Status filter
+    if (filters.status === "active") result = result.filter((s) => s.active);
+    if (filters.status === "inactive") result = result.filter((s) => !s.active);
+
+    // Department filter
+    if (filters.departmentId)
+      result = result.filter(
+        (s) => String(s.classMaster?.course?.department?.departmentId) === String(filters.departmentId)
+      );
+
+    // Course filter
+    if (filters.courseId)
+      result = result.filter(
+        (s) => String(s.classMaster?.course?.courseId) === String(filters.courseId)
+      );
+
+    // Semester filter
+    if (filters.semester)
+      result = result.filter(
+        (s) => String(s.classMaster?.semester) === String(filters.semester)
+      );
+
+    // Section filter
+    if (filters.section)
+      result = result.filter(
+        (s) => (s.classMaster?.section || "").toLowerCase() === filters.section.toLowerCase()
+      );
+
+    return result;
+  }, [search, students, filters]);
 
   const addStudent = async (dto) => {
     try {
-      console.log("Sending DTO:", dto);
       const res = await api.post("admin/create-student", dto);
       if (res.data.status === "SUCCESS") {
         setCreatedCredentials(res.data.data);
         setShowAdd(false);
-        fetchStudents();
+        fetchStudents(currentPage);
       } else {
         alert(res.data.message || "Failed to create student");
       }
@@ -449,32 +547,41 @@ export default function StudentManagement() {
       alert(err.response?.data?.message || "Failed to create student");
     }
   };
+
   const updateStudent = async (dto) => {
-  try {
-    // Note: Use studentId from the DTO to target the correct record
-    const res = await api.put(`admin/student/${dto.studentId}`, dto);
-    console.log("Update DTO:", dto); 
-    if (res.data.status === "SUCCESS") {
-      setEditStudent(null);
-      fetchStudents(); // Refresh the table
-      alert("Student updated successfully!");
-    } else {
-      alert(res.data.message || "Update failed");
+    try {
+      const res = await api.put(`admin/student/${dto.studentId}`, dto);
+      if (res.data.status === "SUCCESS") {
+        setEditStudent(null);
+        fetchStudents(currentPage);
+        alert("Student updated successfully!");
+      } else {
+        alert(res.data.message || "Update failed");
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || "Error updating student");
     }
-  } catch (err) {
-    console.error("Update Error:", err);
-    alert(err.response?.data?.message || "Error updating student");
-  }
-};
+  };
 
   const toggleStatus = async (student) => {
     try {
       await api.put(`admin/student/${student.studentId}/toggle-status`);
-      fetchStudents();
+      fetchStudents(currentPage);
     } catch (err) {
       console.error("Failed to toggle status", err);
     }
   };
+
+  // Unique semesters & sections from loaded students for filter dropdowns
+  const semesterOptions = useMemo(() => {
+    const set = new Set(students.map((s) => s.classMaster?.semester).filter(Boolean));
+    return [...set].sort((a, b) => a - b);
+  }, [students]);
+
+  const sectionOptions = useMemo(() => {
+    const set = new Set(students.map((s) => s.classMaster?.section).filter(Boolean));
+    return [...set].sort();
+  }, [students]);
 
   return (
     <div className="min-h-screen bg-gray-50 overflow-x-hidden">
@@ -484,35 +591,134 @@ export default function StudentManagement() {
         className={`fixed top-0 z-30 bg-white border-b transition-all duration-300
         ${open ? "left-64" : "left-20"} right-0`}
       >
-        <div className="h-16 px-8 flex justify-between items-center">
-          <div>
+        <div className="h-16 px-8 flex justify-between items-center gap-4">
+          <div className="shrink-0">
             <h1 className="text-xl font-bold">Student Management</h1>
-            <p className="text-sm text-gray-500">
-              Manage student login credentials and academic details
-            </p>
+            <p className="text-sm text-gray-500">Manage student login credentials and academic details</p>
           </div>
-          <div className="flex items-center gap-4">
-            <div className="relative w-72 hidden md:block">
+
+          <div className="flex items-center gap-3 flex-1 justify-end">
+            {/* Search — searches ALL fields */}
+            <div className="relative w-80 hidden md:block">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by Roll No or Name..."
-                className="w-full h-10 pl-10 pr-4 rounded-xl border text-sm"
+                placeholder="Search by name, email, phone, ID, course…"
+                className="w-full h-10 pl-10 pr-9 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-blue-200"
               />
+              {search && (
+                <button
+                  onClick={() => setSearch("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
+
+            {/* Filter toggle button */}
+            <button
+              onClick={() => setShowFilters((p) => !p)}
+              className={`relative flex items-center gap-2 h-10 px-4 rounded-xl border text-sm font-medium transition
+                ${showFilters || activeFilterCount > 0
+                  ? "bg-blue-50 border-blue-300 text-blue-700"
+                  : "bg-white text-gray-600 hover:bg-gray-50"}`}
+            >
+              <Filter size={15} />
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-blue-600 text-white text-xs rounded-full flex items-center justify-center">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+
             <button
               onClick={() => setShowAdd(true)}
-              className="bg-blue-600 text-white px-5 h-10 rounded-xl font-semibold hover:bg-blue-700"
+              className="bg-blue-600 text-white px-5 h-10 rounded-xl font-semibold hover:bg-blue-700 shrink-0"
             >
               + Add New Student
             </button>
           </div>
         </div>
+
+        {/* ── FILTER BAR (expandable) ──────────────────────────────────────── */}
+        {showFilters && (
+          <div className="px-8 py-3 bg-blue-50 border-t border-blue-100 flex flex-wrap items-end gap-3">
+
+            {/* Status */}
+            <FilterSelect
+              label="Status"
+              value={filters.status}
+              onChange={(v) => setFilters((f) => ({ ...f, status: v }))}
+              options={[
+                { value: "active", label: "Active" },
+                { value: "inactive", label: "Inactive" },
+              ]}
+            />
+
+            {/* Department */}
+            <FilterSelect
+              label="Department"
+              value={filters.departmentId}
+              onChange={(v) => {
+                setFilters((f) => ({ ...f, departmentId: v, courseId: "", semester: "", section: "" }));
+                if (v) fetchFilterCoursesByDept(v);
+                else { setFilterCourses([]); setFilterClasses([]); }
+              }}
+              options={departments.map((d) => ({ value: d.departmentId, label: d.departmentName }))}
+            />
+
+            {/* Course */}
+            <FilterSelect
+              label="Course"
+              value={filters.courseId}
+              disabled={!filters.departmentId}
+              onChange={(v) => {
+                setFilters((f) => ({ ...f, courseId: v, semester: "", section: "" }));
+                if (v) fetchFilterClassesByCourse(v);
+                else setFilterClasses([]);
+              }}
+              options={filterCourses.map((c) => ({ value: c.courseId, label: c.courseName }))}
+            />
+
+            {/* Semester */}
+            <FilterSelect
+              label="Semester"
+              value={filters.semester}
+              onChange={(v) => setFilters((f) => ({ ...f, semester: v }))}
+              options={semesterOptions.map((s) => ({ value: s, label: `Semester ${s}` }))}
+            />
+
+            {/* Section */}
+            <FilterSelect
+              label="Section"
+              value={filters.section}
+              onChange={(v) => setFilters((f) => ({ ...f, section: v }))}
+              options={sectionOptions.map((s) => ({ value: s, label: `Section ${s}` }))}
+            />
+
+            {/* Clear */}
+            {activeFilterCount > 0 && (
+              <button
+                onClick={clearFilters}
+                className="flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm text-red-600 border border-red-200 bg-white hover:bg-red-50"
+              >
+                <X size={13} /> Clear All
+              </button>
+            )}
+
+            {/* Result count */}
+            <span className="ml-auto text-xs text-blue-600 font-medium self-center">
+              {filtered.length} student{filtered.length !== 1 ? "s" : ""} match
+            </span>
+          </div>
+        )}
       </header>
 
       {/* ================= TABLE ================= */}
-      <main className="pt-20 px-8 pb-8">
+      <main className={`px-8 pb-8 ${showFilters ? "pt-32" : "pt-8"}`}>
         <div className="bg-white rounded-2xl border overflow-hidden shadow-sm">
           <table className="w-full text-sm">
             <thead className="bg-gray-100 text-gray-600">
@@ -533,7 +739,11 @@ export default function StudentManagement() {
               {loading ? (
                 <tr><td colSpan={10} className="text-center py-10 text-gray-400">Loading...</td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={10} className="text-center py-10 text-gray-400">No students found</td></tr>
+                <tr>
+                  <td colSpan={10} className="text-center py-10 text-gray-400">
+                    {search || activeFilterCount > 0 ? "No students match your search / filters" : "No students found"}
+                  </td>
+                </tr>
               ) : (
                 filtered.map((s) => (
                   <tr key={s.studentId} className="border-t hover:bg-gray-50">
@@ -546,8 +756,9 @@ export default function StudentManagement() {
                     <td className="p-4">{s.classMaster?.semester}</td>
                     <td className="p-4">{s.classMaster?.section}</td>
                     <td className="p-4 text-center">
-                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${s.active ? "bg-green-100 text-green-700" : "bg-gray-200 text-gray-600"
-                        }`}>
+                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                        s.active ? "bg-green-100 text-green-700" : "bg-gray-200 text-gray-600"
+                      }`}>
                         {s.active ? "Active" : "Inactive"}
                       </span>
                     </td>
@@ -558,9 +769,9 @@ export default function StudentManagement() {
                         </button>
                         <button
                           onClick={() => toggleStatus(s)}
-                          className={`relative w-11 h-6 rounded-full ${s.active ? "bg-green-500" : "bg-gray-300"}`}
+                          className={`relative w-11 h-6 rounded-full transition-colors ${s.active ? "bg-green-500" : "bg-gray-300"}`}
                         >
-                          <span className={`absolute top-0.5 h-5 w-5 bg-white rounded-full transition ${s.active ? "left-5" : "left-1"}`} />
+                          <span className={`absolute top-0.5 h-5 w-5 bg-white rounded-full shadow transition-all ${s.active ? "left-5" : "left-1"}`} />
                         </button>
                       </div>
                     </td>
@@ -569,9 +780,75 @@ export default function StudentManagement() {
               )}
             </tbody>
           </table>
+
+          {/* ── PAGINATION ────────────────────────────────────────────── */}
+          <div className="flex items-center justify-between px-6 py-4 border-t bg-gray-50">
+            <p className="text-sm text-gray-500">
+              {totalElements === 0 ? "No students" : (
+                <>
+                  Showing{" "}
+                  <span className="font-medium">{currentPage * PAGE_SIZE + 1}</span>–
+                  <span className="font-medium">{Math.min((currentPage + 1) * PAGE_SIZE, totalElements)}</span>
+                  {" "}of <span className="font-medium">{totalElements}</span> students
+                  {(search || activeFilterCount > 0) && (
+                    <span className="ml-2 text-blue-600">
+                      ({filtered.length} on this page match filter)
+                    </span>
+                  )}
+                </>
+              )}
+            </p>
+
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setCurrentPage((p) => p - 1)}
+                disabled={currentPage === 0}
+                className="px-3 py-1.5 text-sm rounded-lg border bg-white text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                ← Prev
+              </button>
+
+              {Array.from({ length: totalPages }, (_, i) => i)
+                .filter((p) => {
+                  // Show window of 5 pages around current
+                  return p === 0 || p === totalPages - 1 || Math.abs(p - currentPage) <= 2;
+                })
+                .reduce((acc, p, idx, arr) => {
+                  if (idx > 0 && p - arr[idx - 1] > 1) acc.push("...");
+                  acc.push(p);
+                  return acc;
+                }, [])
+                .map((p, idx) =>
+                  p === "..." ? (
+                    <span key={`ellipsis-${idx}`} className="px-2 text-gray-400">…</span>
+                  ) : (
+                    <button
+                      key={p}
+                      onClick={() => setCurrentPage(p)}
+                      className={`px-3 py-1.5 text-sm rounded-lg border ${
+                        p === currentPage
+                          ? "bg-blue-600 text-white border-blue-600"
+                          : "bg-white text-gray-600 hover:bg-gray-100"
+                      }`}
+                    >
+                      {p + 1}
+                    </button>
+                  )
+                )}
+
+              <button
+                onClick={() => setCurrentPage((p) => p + 1)}
+                disabled={currentPage === totalPages - 1 || totalPages === 0}
+                className="px-3 py-1.5 text-sm rounded-lg border bg-white text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Next →
+              </button>
+            </div>
+          </div>
         </div>
       </main>
 
+      {/* ================= MODALS ================= */}
       {createdCredentials && (
         <CredentialsModal data={createdCredentials} onClose={() => setCreatedCredentials(null)} />
       )}
@@ -589,22 +866,45 @@ export default function StudentManagement() {
         />
       )}
 
-     {/* ================= EDIT STUDENT MODAL ================= */}
-{editStudent && (
-  <StudentModal
-    title="Edit Student"
-    data={editStudent}
-    departments={departments}
-    courses={courses}
-    classes={classes}
-    onDeptChange={fetchCoursesByDept}
-    onCourseChange={fetchClassesByCourse}
-    isEdit
-    onClose={() => setEditStudent(null)}
-    onSave={updateStudent} // <--- PASTE/UPDATE THIS LINE
-  />
-)}
-      
+      {editStudent && (
+        <StudentModal
+          title="Edit Student"
+          data={editStudent}
+          departments={departments}
+          courses={courses}
+          classes={classes}
+          onDeptChange={fetchCoursesByDept}
+          onCourseChange={fetchClassesByCourse}
+          isEdit
+          onClose={() => setEditStudent(null)}
+          onSave={updateStudent}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ================= FILTER SELECT (header bar) ================= */
+function FilterSelect({ label, value, onChange, options, disabled }) {
+  return (
+    <div className="flex flex-col gap-1 min-w-[140px]">
+      <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{label}</label>
+      <div className="relative">
+        <select
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+          className={`w-full h-9 pl-3 pr-8 border rounded-lg text-sm appearance-none bg-white focus:outline-none focus:ring-2 focus:ring-blue-200
+            ${disabled ? "opacity-50 cursor-not-allowed bg-gray-100" : "cursor-pointer"}
+            ${value ? "border-blue-400 text-blue-700 font-medium" : "border-gray-200 text-gray-600"}`}
+        >
+          <option value="">All {label}s</option>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+        <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+      </div>
     </div>
   );
 }
@@ -643,7 +943,7 @@ function CredentialsModal({ data, onClose }) {
 /* ================= STUDENT MODAL ================= */
 function StudentModal({ title, data, departments, courses, classes, onDeptChange, onCourseChange, onClose, onSave, isEdit }) {
   const [form, setForm] = useState({
-      studentId: data?.studentId || null,
+    studentId: data?.studentId || null,
     firstName: data?.firstName || "",
     lastName: data?.lastName || "",
     fatherName: data?.fatherName || "",
@@ -651,17 +951,14 @@ function StudentModal({ title, data, departments, courses, classes, onDeptChange
     email: data?.email || "",
     phone: data?.phone || "",
     classId: data?.classMaster?.classId || "",
-    // Extract these from the nested classMaster object
     selectedDeptId: data?.classMaster?.course?.department?.departmentId || "",
     selectedCourseId: data?.classMaster?.course?.courseId || "",
   });
 
-  // 👇 ADD THIS EFFECT: Trigger fetches when editing
   useEffect(() => {
     if (isEdit && data?.classMaster) {
       const deptId = data.classMaster.course?.department?.departmentId;
       const courseId = data.classMaster.course?.courseId;
-
       if (deptId) onDeptChange(deptId);
       if (courseId) onCourseChange(courseId);
     }
@@ -685,14 +982,9 @@ function StudentModal({ title, data, departments, courses, classes, onDeptChange
   const submit = () => {
     if (!validate()) return;
     const { selectedDeptId, selectedCourseId, ...dto } = form;
-    onSave({
-      ...dto,
-      studentId: form.studentId, 
-      classId: Number(dto.classId)
-    });
+    onSave({ ...dto, studentId: form.studentId, classId: Number(dto.classId) });
   };
 
-  
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
       <div className="bg-white w-[900px] max-h-[90vh] overflow-y-auto rounded-xl shadow-lg">
@@ -701,7 +993,7 @@ function StudentModal({ title, data, departments, courses, classes, onDeptChange
             <h2 className="font-bold text-lg">{title}</h2>
             <p className="text-sm text-gray-500">Enter the student's personal details and create their account.</p>
           </div>
-          <button onClick={onClose}>✕</button>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">✕</button>
         </div>
 
         <div className="p-6 grid grid-cols-3 gap-4 text-sm">
@@ -712,7 +1004,6 @@ function StudentModal({ title, data, departments, courses, classes, onDeptChange
           <Input label="Father's Name" value={form.fatherName} onChange={(v) => setForm({ ...form, fatherName: v })} error={errors.fatherName} />
           <Input label="Mother's Name" value={form.motherName} onChange={(v) => setForm({ ...form, motherName: v })} error={errors.motherName} />
 
-          {/* CASCADING DROPDOWNS */}
           <Select
             label="Department"
             value={form.selectedDeptId}
@@ -722,7 +1013,6 @@ function StudentModal({ title, data, departments, courses, classes, onDeptChange
             }}
             options={departments.map((d) => ({ value: d.departmentId, label: d.departmentName }))}
           />
-
           <Select
             label="Course"
             value={form.selectedCourseId}
@@ -733,19 +1023,14 @@ function StudentModal({ title, data, departments, courses, classes, onDeptChange
             }}
             options={courses.map((c) => ({ value: c.courseId, label: c.courseName }))}
           />
-
           <Select
             label="Class (Sem + Section)"
             value={form.classId}
             disabled={!form.selectedCourseId}
             onChange={(v) => setForm({ ...form, classId: v })}
-            options={classes.map((c) => ({
-              value: c.classId,
-              label: `Sem ${c.semester} — Section ${c.section}`
-            }))}
+            options={classes.map((c) => ({ value: c.classId, label: `Sem ${c.semester} — Section ${c.section}` }))}
             error={errors.classId}
           />
-          
         </div>
 
         <div className="mx-6 mb-4 p-3 bg-blue-50 rounded-xl text-xs text-blue-700">
@@ -753,8 +1038,8 @@ function StudentModal({ title, data, departments, courses, classes, onDeptChange
         </div>
 
         <div className="p-6 border-t flex justify-end gap-3">
-          <button onClick={onClose} className="px-4 py-2 border rounded-lg">Cancel</button>
-          <button onClick={submit} className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">
+          <button onClick={onClose} className="px-4 py-2 border rounded-lg text-sm">Cancel</button>
+          <button onClick={submit} className="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 text-sm">
             {isEdit ? "Update Student" : "Save Student"}
           </button>
         </div>
@@ -775,13 +1060,15 @@ function Input({ label, value, onChange, error, disabled, type = "text", numeric
   };
   return (
     <div>
-      <label className="font-medium">{label} *</label>
+      <label className="font-medium text-sm">{label} *</label>
       <input
         type={type}
         disabled={disabled}
         value={value}
         onChange={handleChange}
-        className={`w-full mt-1 p-2 border rounded-lg ${error ? "border-red-400" : ""} ${disabled ? "bg-gray-100" : ""}`}
+        className={`w-full mt-1 p-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-200
+          ${error ? "border-red-400" : "border-gray-200"}
+          ${disabled ? "bg-gray-100" : ""}`}
       />
       {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
     </div>
@@ -791,12 +1078,14 @@ function Input({ label, value, onChange, error, disabled, type = "text", numeric
 function Select({ label, value, onChange, options, error, disabled }) {
   return (
     <div>
-      <label className="font-medium">{label} *</label>
+      <label className="font-medium text-sm">{label} *</label>
       <select
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full mt-1 p-2 border rounded-lg ${error ? "border-red-400" : ""} ${disabled ? "bg-gray-100" : ""}`}
+        className={`w-full mt-1 p-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-200
+          ${error ? "border-red-400" : "border-gray-200"}
+          ${disabled ? "bg-gray-100 opacity-60" : ""}`}
       >
         <option value="">Select {label}</option>
         {options.map((o) => (

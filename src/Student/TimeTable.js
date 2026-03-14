@@ -202,126 +202,145 @@
 //     </div>
 //   );
 // }
-import React from "react";
+import React, { useState, useEffect } from "react";
+import api from "../api/axiosConfig";
+import { useSidebar } from "../Context/SidebarContext";
+
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function MyTimetable() {
-  const timetable = [
-    {
-      time: "09:00 - 10:00",
-      monday: { subject: "Computer Science", faculty: "Dr. Smith", room: "Lab 101" },
-      tuesday: { subject: "Mathematics", faculty: "Prof. Jones", room: "Room 204" },
-      wednesday: { subject: "Physics", faculty: "Dr. Brown", room: "Lecture Hall A" },
-      thursday: { subject: "Computer Science", faculty: "Dr. Smith", room: "Lab 101" },
-      friday: { subject: "Mathematics", faculty: "Prof. Jones", room: "Room 204" },
-    },
-    {
-      time: "10:00 - 11:00",
-      monday: { subject: "Data Structures", faculty: "Prof. Alan", room: "Room 305" },
-      tuesday: { subject: "Economics", faculty: "Dr. White", room: "Room 102" },
-      wednesday: { subject: "Data Structures", faculty: "Prof. Alan", room: "Room 305" },
-      thursday: { subject: "Economics", faculty: "Dr. White", room: "Room 102" },
-      friday: { subject: "Physics", faculty: "Dr. Brown", room: "Lecture Hall A" },
-    },
-    {
-      time: "11:00 - 12:00",
-      lunch: true,
-    },
-    {
-      time: "12:00 - 13:00",
-      monday: { subject: "AI Ethics", faculty: "Dr. Green", room: "Online Sync" },
-      tuesday: { subject: "Software Eng.", faculty: "Prof. Lee", room: "Room 401" },
-      wednesday: { subject: "AI Ethics", faculty: "Dr. Green", room: "Online Sync" },
-      thursday: { subject: "Software Eng.", faculty: "Prof. Lee", room: "Room 401" },
-      friday: { subject: "Workshop", faculty: "Staff", room: "Tech Center" },
-    },
-    {
-      time: "13:00 - 14:00",
-      monday: { subject: "Calculus II", faculty: "Dr. Gray", room: "Room 202" },
-      tuesday: { subject: "Operating Systems", faculty: "Prof. Tan", room: "Lab 2" },
-      wednesday: { subject: "Calculus II", faculty: "Dr. Gray", room: "Room 202" },
-      thursday: { subject: "Operating Systems", faculty: "Prof. Tan", room: "Lab 2" },
-      friday: { subject: "Seminar", faculty: "Dr. Kim", room: "Auditorium" },
-    },
-  ];
+  const { open } = useSidebar();
+  const [data,    setData]    = useState(null);  // { course, semester, section, entries[] }
+  const [loading, setLoading] = useState(true);
+  const [error,   setError]   = useState("");
 
-  const renderCell = (data) => {
-    if (!data) return null;
+  useEffect(() => {
+    fetchTimetable();
+  }, []);
 
+  const fetchTimetable = async () => {
+    try {
+      setLoading(true);
+      const res = await api.get("student/timetable");
+      setData(res.data.data);
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to load timetable");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ── BUILD GRID: { timeSlot → { Mon: entry, Tue: entry, ... } } ────────
+  const buildGrid = (entries) => {
+    const timeSlots = [...new Set(entries.map((e) => e.timeSlot))].sort();
+    const grid = {};
+    timeSlots.forEach((slot) => {
+      grid[slot] = {};
+      DAYS.forEach((day) => {
+        const match = entries.find(
+          (e) => e.timeSlot === slot && e.day === day
+        );
+        grid[slot][day] = match || null;
+      });
+    });
+    return { timeSlots, grid };
+  };
+
+  const renderCell = (entry) => {
+    if (!entry) return <span className="text-gray-300 text-xs">—</span>;
     return (
       <div className="space-y-1">
-        <div className="font-medium text-gray-800">{data.subject}</div>
-        <div className="text-xs text-gray-500">{data.faculty}</div>
-        <div className="text-xs text-blue-600">{data.room}</div>
+        <div className="font-medium text-gray-800 text-sm">{entry.subject?.subjectName}</div>
+        <div className="text-xs text-gray-500">{entry.faculty?.facultyName}</div>
+        <div className="text-xs text-blue-600">{entry.room}</div>
       </div>
     );
   };
 
-  return (
-    <div className="bg-gray-50 min-h-screen p-6">
-
-      <div className="bg-white rounded-xl border shadow-sm p-6 space-y-6">
-
-        {/* HEADER */}
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-800">
-            My Timetable
-          </h1>
-          <p className="text-sm text-blue-600">
-            Weekly academic schedule for Semester 1, 2024
-          </p>
-        </div>
-
-        {/* TABLE */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm border-collapse">
-
-            <thead>
-              <tr className="text-gray-500 border-b">
-                <th className="th">TIME SLOT</th>
-                <th className="th">MONDAY</th>
-                <th className="th">TUESDAY</th>
-                <th className="th">WEDNESDAY</th>
-                <th className="th">THURSDAY</th>
-                <th className="th">FRIDAY</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {timetable.map((row, index) => (
-                row.lunch ? (
-                  <tr key={index} className="bg-blue-50">
-                    <td className="td font-medium text-blue-600">
-                      {row.time}
-                    </td>
-                    <td colSpan="5" className="td text-center text-blue-600 font-medium">
-                      LUNCH BREAK
-                    </td>
-                  </tr>
-                ) : (
-                  <tr key={index} className="border-b hover:bg-gray-50">
-                    <td className="td font-medium text-gray-700">
-                      {row.time}
-                    </td>
-                    <td className="td">{renderCell(row.monday)}</td>
-                    <td className="td">{renderCell(row.tuesday)}</td>
-                    <td className="td">{renderCell(row.wednesday)}</td>
-                    <td className="td">{renderCell(row.thursday)}</td>
-                    <td className="td">{renderCell(row.friday)}</td>
-                  </tr>
-                )
-              ))}
-            </tbody>
-
-          </table>
-        </div>
-
-        {/* FOOTER */}
-        <div className="flex justify-between text-xs text-gray-400 pt-3">
-          <div>Classes may be subject to change. Last updated: Sep 12, 2024</div>
-          <div>Total Weekly Hours: 18h • Credits Enrolled: 15</div>
-        </div>
-
+  if (loading) {
+    return (
+      <div className={`pt-20 px-6 transition-all ${open ? "ml-64" : "ml-20"}`}>
+        <p className="text-gray-400">Loading timetable...</p>
       </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className={`pt-20 px-6 transition-all ${open ? "ml-64" : "ml-20"}`}>
+        <p className="text-red-400">{error}</p>
+      </div>
+    );
+  }
+
+  const entries   = data?.entries || [];
+  const { timeSlots, grid } = buildGrid(entries);
+
+  return (
+    <div className="bg-gray-50 min-h-screen overflow-x-hidden">
+
+      {/* HEADER */}
+      <header className={`fixed top-0 right-0 h-16 bg-white border-b transition-all duration-300 z-30 ${open ? "left-64" : "left-20"}`}>
+        <div className="h-full px-8 flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-bold text-gray-900">My Timetable</h1>
+            {data && (
+              <p className="text-xs text-gray-500">
+                {data.course} — Semester {data.semester} — Section {data.section}
+              </p>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className={`pt-24 px-6 pb-12 transition-all duration-300 ${open ? "ml-64" : "ml-20"}`}>
+        <div className="bg-white rounded-xl border shadow-sm p-6">
+
+          {entries.length === 0 ? (
+            <div className="text-center py-16 text-gray-400">
+              <p className="text-lg font-medium">No timetable assigned yet</p>
+              <p className="text-sm mt-1">Contact your administrator</p>
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm border-collapse min-w-[700px]">
+                  <thead>
+                    <tr className="text-gray-500 border-b bg-gray-50">
+                      <th className="px-4 py-3 text-left font-medium text-xs uppercase">Time Slot</th>
+                      {DAYS.map((d) => (
+                        <th key={d} className="px-4 py-3 text-left font-medium text-xs uppercase">{d}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {timeSlots.map((slot, i) => (
+                      <tr key={slot} className={`border-b hover:bg-gray-50 ${i % 2 === 0 ? "" : "bg-gray-50/50"}`}>
+                        <td className="px-4 py-3 font-medium text-gray-700 whitespace-nowrap text-xs">
+                          {slot}
+                        </td>
+                        {DAYS.map((day) => (
+                          <td key={day} className="px-4 py-3 min-w-[130px]">
+                            {renderCell(grid[slot][day])}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* FOOTER */}
+              <div className="flex justify-between text-xs text-gray-400 pt-4 mt-4 border-t">
+                <span>
+                  {data?.course} • Semester {data?.semester} • Section {data?.section}
+                </span>
+                <span>{entries.length} sessions scheduled</span>
+              </div>
+            </>
+          )}
+        </div>
+      </main>
     </div>
   );
 }

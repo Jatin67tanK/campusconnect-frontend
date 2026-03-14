@@ -50,7 +50,7 @@ export default function NoticeManagement() {
       const res = await api.post("admin/notice", {
         noticeTitle: data.title,
         noticeContent: data.content,
-        adminId: getAdminId(),
+        // adminId: getAdminId(),
       });
       if (res.data.status === "SUCCESS") {
         setShowAdd(false);

@@ -1,200 +1,168 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import api from "../api/axiosConfig";
 
-const courses = ["B.Tech CS", "BCA", "MBA", "B.Com"];
-const semesters = ["1st", "2nd", "3rd", "4th", "5th", "6th", "8th"];
-const sections = ["A", "B", "C"];
-const subjects = [
-  "Data Structures",
-  "Algorithms",
-  "AI & ML",
-  "DBMS",
-  "Operating Systems",
-  "Cloud Computing",
-  "Taxation",
-];
-const facultyMembers = [
-  "Dr. Sarah Jenkins",
-  "Prof. Michael Chen",
-  "Dr. Robert Downey",
-  "Prof. Raj Mehta",
-  "Dr. Neha Patel",
-  "Dr. Alan Turing",
-];
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const toMinutes = (time) => { const [h, m] = time.split(":").map(Number); return h * 60 + m; };
 
 export default function AddTimeTable() {
   const navigate = useNavigate();
 
+  const [classes, setClasses] = useState([]);
+  const [faculties, setFaculties] = useState([]);
+  const [subjects, setSubjects] = useState([]);
+
   const [form, setForm] = useState({
-    course: "",
-    semester: "",
-    section: "",
-    subject: "",
-    faculty: "",
-    day: "",
-    startTime: "",
-    endTime: "",
-    classroom: "",
+    classId: "", subjectId: "", facultyId: "",
+    day: "", startTime: "", endTime: "", room: "",
   });
 
   const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
 
-  /* ✅ INPUT HANDLER */
+  useEffect(() => {
+    api.get("admin/classes").then((r) => setClasses(r.data.data || []));
+    api.get("admin/faculties").then((r) => setFaculties(r.data.data || []));
+  }, []);
+
+  useEffect(() => {
+    if (form.classId) {
+      api.get(`admin/subjects?classId=${form.classId}`)
+        .then((r) => setSubjects(r.data.data || []));
+    } else {
+      setSubjects([]);
+    }
+  }, [form.classId]);
+
   const handleChange = (key, value) => {
-    setForm(prev => ({ ...prev, [key]: value }));
-    setErrors(prev => ({ ...prev, [key]: "" }));
+    setForm((prev) => ({
+      ...prev, [key]: value,
+      ...(key === "classId" && { subjectId: "" }),
+    }));
+    setErrors((prev) => ({ ...prev, [key]: "" }));
   };
 
-  /* ✅ VALIDATION ENGINE */
   const validate = () => {
-    const newErrors = {};
-
-    if (!form.course) newErrors.course = "Course is required";
-    if (!form.semester) newErrors.semester = "Semester is required";
-    if (!form.section) newErrors.section = "Section is required";
-    if (!form.subject) newErrors.subject = "Subject is required";
-    if (!form.faculty) newErrors.faculty = "Faculty is required";
-    if (!form.day) newErrors.day = "Day is required";
-    if (!form.startTime) newErrors.startTime = "Start time required";
-    if (!form.endTime) newErrors.endTime = "End time required";
-    if (!form.classroom) newErrors.classroom = "Classroom required";
+    const e = {};
+    if (!form.classId) e.classId = "Class is required";
+    if (!form.subjectId) e.subjectId = "Subject is required";
+    if (!form.facultyId) e.facultyId = "Faculty is required";
+    if (!form.day) e.day = "Day is required";
+    if (!form.startTime) e.startTime = "Start time is required";
+    if (!form.endTime) e.endTime = "End time is required";
+    if (!form.room.trim()) e.room = "Room is required";
 
     if (form.startTime && form.endTime) {
-      if (form.startTime >= form.endTime) {
-        newErrors.endTime = "End time must be after start time";
-      }
+      const start = toMinutes(form.startTime);
+      const end = toMinutes(form.endTime);
+      if (start >= end) e.endTime = "End time must be after start time";
+      else if (end - start < 30) e.endTime = "Session must be at least 30 minutes";
     }
 
-    setErrors(newErrors);
-
-    return Object.keys(newErrors).length === 0;
+    setErrors(e);
+    return Object.keys(e).length === 0;
   };
 
-  /* ✅ SAVE HANDLER */
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!validate()) return;
-
-    console.log("Saved Entry:", form);
-
-    navigate("/admin/timetablemanagement");
+    try {
+      setSaving(true);
+      await api.post("admin/timetable", {
+        classId: Number(form.classId),
+        subjectId: Number(form.subjectId),
+        facultyId: Number(form.facultyId),
+        day: form.day,
+        timeSlot: `${form.startTime} - ${form.endTime}`,
+        room: form.room,
+      });
+      navigate("/admin/timetablemanagement");
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to add timetable entry");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="bg-gray-50 min-h-screen p-6">
-
       <div className="bg-white rounded-xl border shadow-sm p-6 space-y-6 max-w-5xl">
 
-        {/* HEADER */}
         <div>
-          <h1 className="text-2xl font-semibold text-gray-800">
-            Add Timetable Entry
-          </h1>
-          <p className="text-sm text-blue-600">
-            Configure a new session for the academic calendar schedule.
-          </p>
+          <h1 className="text-2xl font-semibold text-gray-800">Add Timetable Entry</h1>
+          <p className="text-sm text-blue-600">Schedule a new academic session.</p>
         </div>
 
-        {/* FORM GRID */}
         <div className="grid grid-cols-2 gap-5">
 
-          <Field label="Course" error={errors.course}>
-            <select className="input" value={form.course} onChange={e => handleChange("course", e.target.value)}>
-              <option value="">Select Course</option>
-              {courses.map(c => <option key={c}>{c}</option>)}
+          <Field label="Class (Course / Sem / Section)" error={errors.classId}>
+            <select className="input" value={form.classId} onChange={(e) => handleChange("classId", e.target.value)}>
+              <option value="">Select Class</option>
+              {classes.map((c) => (
+                <option key={c.classId} value={c.classId}>
+                  {c.course?.courseName} — Sem {c.semester} — Sec {c.section}
+                </option>
+              ))}
             </select>
           </Field>
 
-          <Field label="Semester" error={errors.semester}>
-            <select className="input" value={form.semester} onChange={e => handleChange("semester", e.target.value)}>
-              <option value="">Select Semester</option>
-              {semesters.map(s => <option key={s}>{s}</option>)}
+          <Field label="Subject" error={errors.subjectId}>
+            <select className="input" value={form.subjectId} onChange={(e) => handleChange("subjectId", e.target.value)} disabled={!form.classId}>
+              <option value="">{form.classId ? "Select Subject" : "Select class first"}</option>
+              {subjects.map((s) => (
+                <option key={s.subjectId} value={s.subjectId}>{s.subjectName}</option>
+              ))}
             </select>
           </Field>
 
-          <Field label="Section" error={errors.section}>
-            <select className="input" value={form.section} onChange={e => handleChange("section", e.target.value)}>
-              <option value="">Select Section</option>
-              {sections.map(s => <option key={s}>{s}</option>)}
-            </select>
-          </Field>
-
-          <Field label="Subject" error={errors.subject}>
-            <select className="input" value={form.subject} onChange={e => handleChange("subject", e.target.value)}>
-              <option value="">Select Subject</option>
-              {subjects.map(s => <option key={s}>{s}</option>)}
-            </select>
-          </Field>
-
-          <Field label="Faculty" error={errors.faculty}>
-            <select className="input" value={form.faculty} onChange={e => handleChange("faculty", e.target.value)}>
-              <option value="">Select Faculty Member</option>
-              {facultyMembers.map(f => <option key={f}>{f}</option>)}
+          <Field label="Faculty" error={errors.facultyId}>
+            <select className="input" value={form.facultyId} onChange={(e) => handleChange("facultyId", e.target.value)}>
+              <option value="">Select Faculty</option>
+              // ── BUG FIX: was f.fullName ────────────────────────────────────────────
+              {faculties.map((f) => (
+                <option key={f.facultyId} value={f.facultyId}>{f.facultyName}</option>
+              ))}
             </select>
           </Field>
 
           <Field label="Day" error={errors.day}>
-            <select className="input" value={form.day} onChange={e => handleChange("day", e.target.value)}>
+            <select className="input" value={form.day} onChange={(e) => handleChange("day", e.target.value)}>
               <option value="">Select Day</option>
-              {days.map(d => <option key={d}>{d}</option>)}
+              {days.map((d) => <option key={d}>{d}</option>)}
             </select>
           </Field>
 
           <Field label="Start Time" error={errors.startTime}>
-            <input type="time" className="input" value={form.startTime} onChange={e => handleChange("startTime", e.target.value)} />
+            <input type="time" className="input" value={form.startTime} onChange={(e) => handleChange("startTime", e.target.value)} />
           </Field>
 
           <Field label="End Time" error={errors.endTime}>
-            <input type="time" className="input" value={form.endTime} onChange={e => handleChange("endTime", e.target.value)} />
+            <input type="time" className="input" value={form.endTime} onChange={(e) => handleChange("endTime", e.target.value)} />
           </Field>
 
         </div>
 
-        {/* CLASSROOM */}
-        <Field label="Classroom" error={errors.classroom}>
-          <input
-            type="text"
-            placeholder="eg. Block A, Room 302"
-            className="input"
-            value={form.classroom}
-            onChange={e => handleChange("classroom", e.target.value)}
-          />
+        <Field label="Room / Classroom" error={errors.room}>
+          <input type="text" className="input" placeholder="e.g. L-204, Lab-01" value={form.room} onChange={(e) => handleChange("room", e.target.value)} />
         </Field>
 
-        {/* ACTION BUTTONS */}
         <div className="flex justify-end gap-3 pt-4 border-t">
-
-          <button
-            onClick={() => navigate("/admin/timetablemanagement")}
-            className="btn-secondary"
-          >
-            Cancel
+          <button onClick={() => navigate("/admin/timetablemanagement")} className="btn-secondary">Cancel</button>
+          <button onClick={handleSave} disabled={saving} className="btn-primary disabled:opacity-50">
+            {saving ? "Saving..." : "Add Timetable Entry"}
           </button>
-
-          <button
-            onClick={handleSave}
-            className="btn-primary"
-          >
-            💾 Save Timetable
-          </button>
-
         </div>
+
       </div>
     </div>
   );
 }
 
-/* ✅ REUSABLE FIELD COMPONENT */
 function Field({ label, children, error }) {
   return (
     <div className="space-y-1">
-      <label className="text-sm font-medium text-gray-700">
-        {label} *
-      </label>
+      <label className="text-sm font-medium text-gray-700">{label} *</label>
       {children}
-      {error && (
-        <p className="text-xs text-red-500">{error}</p>
-      )}
+      {error && <p className="text-xs text-red-500">{error}</p>}
     </div>
   );
 }
