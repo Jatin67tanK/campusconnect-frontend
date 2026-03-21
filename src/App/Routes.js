@@ -38,7 +38,8 @@ import ReportsManagement from "../Admin/Reports";
 import FeedbackComplaints from "../Admin/Feedback";
 import FeeManagement from "../Admin/FeeManagement";
 import StudentManagement from "../Admin/StudentManagement";
-
+import AcademicStructure from '../Admin/AcademicStructure';
+import ClassManagement from '../Admin/ClassManagement';
 /* ===== Faculty Pages ===== */
 import FacultyLayout from "../Layout/FacultyLayout";
 import FacultyDashboard from "../Faculty/Dashboard";
@@ -103,7 +104,8 @@ export default function AppRoutes() {
           <Route index element={<Dashboard />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="adminmanagement" element={<AdminManagement />} />
-          <Route path="notices" element={<Notices />} />
+          {/* <Route path="notices" element={<Notices />} /> */}
+          <Route path="notices" element={<StudentNotices />} />
           <Route path="reports" element={<Reports />} />
         </Route>
         {/* <Route path="/" element={<Dashboard />} /> */}
@@ -114,6 +116,9 @@ export default function AppRoutes() {
           <Route path="facultymanagement" element={<FacultyManagement />} />
           <Route path="subjectmanagement" element={<SubjectManagement />} />
           <Route path="noticemanagement" element={<NoticeManagement />} />
+
+          <Route path="academic-structure" element={<AcademicStructure />} />
+          <Route path="class-management" element={<ClassManagement />} />
           <Route path="reportsmanagement" element={<ReportsManagement />} />
           <Route path="feedback&complaints" element={<FeedbackComplaints />} />
           <Route path="feemanagement" element={<FeeManagement />} />

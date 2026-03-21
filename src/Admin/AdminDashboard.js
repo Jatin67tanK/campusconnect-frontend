@@ -59,7 +59,7 @@ export default function AdminDashboard() {
 
       {/* ================= MAIN ================= */}
       <main
-        className={`pt-10 px-6 pb-8 transition-all duration-300
+        className={`pt-10 px-0 pb-8 transition-all duration-300
         ${open ? "ml-0" : "ml-0"}`}
       >
         {/* ===== STATS ===== */}

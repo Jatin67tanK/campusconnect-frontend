@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GraduationCap, Mail, Eye, EyeOff } from "lucide-react";
+import { GraduationCap, Mail, Eye, EyeOff, Loader2 } from "lucide-react";
 import Student from "../Assets/Student.png";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../api/axiosConfig";
@@ -7,19 +7,21 @@ import api from "../api/axiosConfig";
 export default function StudentLogin() {
   const navigate = useNavigate();
 
-  const [email, setEmail]             = useState("");
-  const [password, setPassword]       = useState("");
-  const [errors, setErrors]           = useState({});
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading]         = useState(false);
+  const [loading, setLoading] = useState(false);
   const [serverError, setServerError] = useState("");
 
   const validate = () => {
     const newErrors = {};
     if (!email) newErrors.email = "Email is required";
     else if (!/\S+@\S+\.\S+/.test(email)) newErrors.email = "Enter a valid email address";
+
     if (!password) newErrors.password = "Password is required";
     else if (password.length < 6) newErrors.password = "Password must be at least 6 characters";
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -29,18 +31,17 @@ export default function StudentLogin() {
     setServerError("");
     if (!validate()) return;
 
+    setLoading(true);
     try {
-      setLoading(true);
-  const res = await api.post("u/login", {
-    email,
-    rawPassword: password,
-    role: "STUDENT",        // hardcoded per portal — student login always sends STUDENT
-});
+      const res = await api.post("u/login", {
+        email,
+        rawPassword: password,
+        role: "STUDENT",
+      });
 
       if (res.data.status === "SUCCESS") {
         const { token, role } = res.data.data;
 
-        // ── Reject non-students at the frontend level ──────────────────
         if (role !== "STUDENT") {
           setServerError("Access denied. This portal is for students only.");
           return;
@@ -53,9 +54,7 @@ export default function StudentLogin() {
         setServerError(res.data.message || "Login failed");
       }
     } catch (err) {
-      setServerError(
-        err.response?.data?.message || "Invalid credentials. Please try again."
-      );
+      setServerError(err.response?.data?.message || "Invalid credentials. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -104,9 +103,11 @@ export default function StudentLogin() {
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); setServerError(""); }}
                   placeholder="student@university.edu"
+                  disabled={loading}
                   className={`w-full pl-10 pr-4 py-3 rounded-lg border ${
                     errors.email ? "border-red-500" : "border-gray-300"
-                  } focus:outline-none focus:ring-2 focus:ring-sky-500`}
+                  } focus:outline-none focus:ring-2 focus:ring-sky-500
+                    disabled:bg-gray-100 disabled:cursor-not-allowed`}
                 />
               </div>
               <p className={`text-red-500 text-xs mt-1 min-h-[16px] ${errors.email ? "visible" : "invisible"}`}>
@@ -123,14 +124,16 @@ export default function StudentLogin() {
                   value={password}
                   onChange={(e) => { setPassword(e.target.value); setServerError(""); }}
                   placeholder="••••••••"
+                  disabled={loading}
                   className={`mt-1 w-full rounded-lg border px-4 py-3 pr-12 focus:outline-none focus:ring-2 ${
                     errors.password ? "border-red-400 focus:ring-red-200" : "border-gray-300 focus:ring-sky-200"
-                  }`}
+                  } disabled:bg-gray-100 disabled:cursor-not-allowed`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  disabled={loading}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 disabled:cursor-not-allowed"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -149,7 +152,14 @@ export default function StudentLogin() {
                 hover:opacity-90 transition shadow-lg flex items-center justify-center gap-2
                 disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {loading ? "Logging in..." : "Log In →"}
+              {loading ? (
+                <>
+                  <Loader2 size={18} className="animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                <>Log In →</>
+              )}
             </button>
           </form>
 

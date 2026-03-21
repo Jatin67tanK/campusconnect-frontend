@@ -1,16 +1,15 @@
 import { useState } from "react";
-import { GraduationCap, Mail, Eye, EyeOff } from "lucide-react";
+import { GraduationCap, Mail, Eye, EyeOff, Loader2 } from "lucide-react";
 import faculty from "../Assets/faculty.png";
-import { Link } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-
 
 export default function FacultyLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   const validate = () => {
@@ -32,43 +31,51 @@ export default function FacultyLogin() {
     return Object.keys(newErrors).length === 0;
   };
 
-   const handleSubmit = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
 
+    setLoading(true);
+    setErrors((prev) => ({ ...prev, general: "" }));
 
     try {
-      // Call backend login API for HOD role
       const response = await axios.post("http://localhost:8080/u/login", {
-        email:email,
+        email: email,
         rawPassword: password,
-        role: "FACULTY" // ensure role is sent
+        role: "FACULTY",
       });
 
-      // Check if backend returned token correctly
-     // Token is nested inside response.data.data.token
-const token = response.data?.data?.token
+      const token = response.data?.data?.token;
+
       if (!token) {
-        alert("Login failed: no token received");
+        localStorage.removeItem("token");
+        setErrors((prev) => ({
+          ...prev,
+          general: "Login failed: no token received",
+        }));
         return;
       }
 
-      // Save token
       localStorage.setItem("token", token);
 
-      alert("HOD Login Successful!");
-      navigate("/hod/dashboard"); // redirect to dashboard
+      alert("Faculty Login Successful!");
+      navigate("/faculty/dashboard");
     } catch (error) {
       console.error("Login error:", error.response || error);
-      alert(error.response?.data || "Login failed");
+      localStorage.removeItem("token");
+      setErrors((prev) => ({
+        ...prev,
+        general: error.response?.data?.message || "Login failed",
+      }));
     } finally {
+      setLoading(false);
     }
   };
 
   return (
     <div className="from-white via-white to-sky-50 flex items-center justify-center px-6">
       <div className="max-w-6xl w-full bg-white rounded-2xl shadow-xl grid grid-cols-1 md:grid-cols-2 overflow-hidden">
-
+        
         {/* LEFT IMAGE */}
         <div className="relative hidden md:block">
           <img
@@ -103,7 +110,7 @@ const token = response.data?.data?.token
           </p>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-
+            
             {/* EMAIL */}
             <div>
               <label className="block text-sm font-medium mb-1">
@@ -117,13 +124,13 @@ const token = response.data?.data?.token
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="faculty@university.edu"
+                  disabled={loading}
                   className={`w-full pl-10 pr-4 py-3 rounded-lg border ${
                     errors.email ? "border-red-500" : "border-gray-300"
-                  } focus:outline-none focus:ring-2 focus:ring-sky-500`}
+                  } focus:outline-none focus:ring-2 focus:ring-sky-500 disabled:bg-gray-100 disabled:cursor-not-allowed`}
                 />
               </div>
 
-              {/* RESERVED ERROR SPACE */}
               <p
                 className={`text-red-500 text-xs mt-1 min-h-[16px] ${
                   errors.email ? "visible" : "invisible"
@@ -145,23 +152,24 @@ const token = response.data?.data?.token
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
+                  disabled={loading}
                   className={`mt-1 w-full rounded-lg border px-4 py-3 pr-12 focus:outline-none focus:ring-2 ${
                     errors.password
                       ? "border-red-400 focus:ring-red-200"
                       : "border-gray-300 focus:ring-sky-200"
-                  }`}
+                  } disabled:bg-gray-100 disabled:cursor-not-allowed`}
                 />
 
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  disabled={loading}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 disabled:cursor-not-allowed"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
 
-              {/* RESERVED ERROR SPACE */}
               <p
                 className={`text-red-500 text-xs mt-1 min-h-[16px] ${
                   errors.password ? "visible" : "invisible"
@@ -171,14 +179,30 @@ const token = response.data?.data?.token
               </p>
             </div>
 
+            {/* GENERAL ERROR */}
+            {errors.general && (
+              <p className="text-red-500 text-sm text-center">
+                {errors.general}
+              </p>
+            )}
+
             {/* BUTTON */}
             <button
               type="submit"
+              disabled={loading}
               className="w-full mt-6 py-3 rounded-full text-white font-semibold
               bg-gradient-to-r from-sky-500 to-emerald-500
-              hover:opacity-90 transition shadow-lg flex items-center justify-center gap-2"
+              hover:opacity-90 transition shadow-lg flex items-center justify-center gap-2
+              disabled:opacity-70 disabled:cursor-not-allowed"
             >
-              Log In →
+              {loading ? (
+                <>
+                  <Loader2 size={18} className="animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                <>Log In →</>
+              )}
             </button>
           </form>
 

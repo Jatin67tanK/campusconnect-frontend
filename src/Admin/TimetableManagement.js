@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axiosConfig";
+import { useSidebar } from "../Context/SidebarContext";
+
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -10,6 +12,7 @@ export default function TimetableManagement() {
   const [entries,     setEntries]     = useState([]);
   const [loading,     setLoading]     = useState(true);
   const [deleting,    setDeleting]    = useState(null);
+  const { open } = useSidebar();
 
   const [tempFilters, setTempFilters] = useState({ course: "", sem: "", sec: "", day: "" });
   const [appliedFilters, setAppliedFilters] = useState({ course: "", sem: "", sec: "", day: "" });
@@ -103,10 +106,25 @@ export default function TimetableManagement() {
   return (
     <div className="bg-gray-50 min-h-screen p-6 space-y-6">
 
-      <div>
-        <h1 className="text-2xl font-semibold text-gray-800">Timetable Management</h1>
-        <p className="text-sm text-blue-600">Manage and schedule academic sessions across departments.</p>
-      </div>
+    {/* ================= HEADER ================= */}
+      <header
+        className={`fixed top-0 right-0 h-16 z-40 bg-white border-b
+        transition-all duration-300
+        ${open ? "left-64" : "left-20"}`}
+      >
+        <div className="h-full px-6 flex items-center justify-between">
+          <div>
+            <h1 className="text-lg font-bold text-gray-900">
+              Timetable Management
+            </h1>
+            <p className="text-sm text-gray-500">
+              View and manage student Timetable
+            </p>
+          </div>
+
+          
+        </div>
+      </header>
 
       {/* ── FILTERS ─────────────────────────────────────────────────── */}
       <div className="bg-white rounded-xl border shadow-sm p-5">

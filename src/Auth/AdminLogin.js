@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GraduationCap, Mail, Eye, EyeOff, ArrowRight } from "lucide-react";
+import { GraduationCap, Mail, Eye, EyeOff, ArrowRight, Loader2 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import admin from "../Assets/admin.png";
@@ -9,6 +9,7 @@ export default function AdminLogin() {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   // Frontend validation
@@ -32,44 +33,51 @@ export default function AdminLogin() {
   };
 
   // Submit handler
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  if (!validate()) return;
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!validate()) return;
 
-  try {
-    // Call backend login API
-    const response = await axios.post("http://localhost:8080/u/login", {
-      email,
-      rawPassword: password,
-      role: "ADMIN"
-    });
+    setLoading(true);
+    setErrors((prev) => ({ ...prev, general: "" }));
 
-    console.log("Login response:", response.data);
+    try {
+      const response = await axios.post("http://localhost:8080/u/login", {
+        email,
+        rawPassword: password,
+        role: "ADMIN",
+      });
 
-    // Check if login is successful and token exists
-    if (response.data.status === "SUCCESS" && response.data.data?.token) {
-      const token = response.data.data.token;
-      localStorage.setItem("token", token); // store JWT
+      console.log("Login response:", response.data);
 
-      alert("Admin Login Successful!");
-      navigate("/admin/dashboard"); // redirect to dashboard
-    } else {
-      // Login failed
-      localStorage.removeItem("token"); // clear any invalid token
-      alert(response.data.message || "Login failed");
+      if (response.data.status === "SUCCESS" && response.data.data?.token) {
+        const token = response.data.data.token;
+        localStorage.setItem("token", token);
+
+        alert("Admin Login Successful!");
+        navigate("/admin/dashboard");
+      } else {
+        localStorage.removeItem("token");
+        setErrors((prev) => ({
+          ...prev,
+          general: response.data.message || "Login failed",
+        }));
+      }
+    } catch (error) {
+      localStorage.removeItem("token");
+      setErrors((prev) => ({
+        ...prev,
+        general: error.response?.data?.message || "Login failed",
+      }));
+      console.error("Login error:", error);
+    } finally {
+      setLoading(false);
     }
-
-  } catch (error) {
-    localStorage.removeItem("token"); // ensure no invalid token is stored
-    alert(error.response?.data?.message || "Login failed");
-    console.error("Login error:", error);
-  }
-};
+  };
 
   return (
     <div className="from-white via-white to-sky-50 flex items-center justify-center px-6">
       <div className="max-w-6xl w-full bg-white rounded-2xl shadow-xl grid grid-cols-1 md:grid-cols-2 overflow-hidden">
-
+        
         {/* LEFT IMAGE */}
         <div className="relative hidden md:block">
           <img
@@ -103,7 +111,7 @@ const handleSubmit = async (e) => {
           </p>
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-
+            
             {/* EMAIL */}
             <div>
               <label className="block text-sm font-medium mb-1">
@@ -117,13 +125,13 @@ const handleSubmit = async (e) => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@university.edu"
+                  disabled={loading}
                   className={`w-full pl-10 pr-4 py-3 rounded-lg border ${
                     errors.email ? "border-red-500" : "border-gray-300"
-                  } focus:outline-none focus:ring-2 focus:ring-sky-500`}
+                  } focus:outline-none focus:ring-2 focus:ring-sky-500 disabled:bg-gray-100 disabled:cursor-not-allowed`}
                 />
               </div>
 
-              {/* Reserved space */}
               <p
                 className={`text-xs mt-1 min-h-[16px] ${
                   errors.email ? "text-red-500" : "invisible"
@@ -145,23 +153,24 @@ const handleSubmit = async (e) => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
+                  disabled={loading}
                   className={`mt-1 w-full rounded-lg border px-4 py-3 pr-12 focus:outline-none focus:ring-2 ${
                     errors.password
                       ? "border-red-400 focus:ring-red-200"
                       : "border-gray-300 focus:ring-sky-200"
-                  }`}
+                  } disabled:bg-gray-100 disabled:cursor-not-allowed`}
                 />
 
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  disabled={loading}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 disabled:cursor-not-allowed"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
 
-              {/* Reserved space */}
               <p
                 className={`text-xs mt-1 min-h-[16px] ${
                   errors.password ? "text-red-500" : "invisible"
@@ -181,11 +190,21 @@ const handleSubmit = async (e) => {
             {/* BUTTON */}
             <button
               type="submit"
+              disabled={loading}
               className="w-full flex items-center justify-center gap-2 rounded-xl
               bg-gradient-to-r from-indigo-600 to-pink-500 py-3 text-white font-semibold
-              shadow-lg hover:opacity-90 transition"
+              shadow-lg hover:opacity-90 transition disabled:opacity-70 disabled:cursor-not-allowed"
             >
-              Log in <ArrowRight size={18} />
+              {loading ? (
+                <>
+                  <Loader2 size={18} className="animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  Log in <ArrowRight size={18} />
+                </>
+              )}
             </button>
           </form>
 

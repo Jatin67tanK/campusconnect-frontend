@@ -32,6 +32,7 @@ export default function StudentSidebar() {
     { name: "Result", icon: FileBarChart2, path: "/student/result" },
     { name: "Assignment", icon: BookOpen, path: "/student/assignment" },
     { name: "Timetable", icon: CalendarDays, path: "/student/timetable" },
+    { name: "Faculty", icon: CalendarDays, path: "/student/faculty" },
     { name: "Study Material", icon: FolderOpen, path: "/student/studymaterial" },
     { name: "Feedback Form", icon: MessageCircle, path: "/student/feedback" },
     { name: "Payment Receipt", icon: Receipt, path: "/student/payment" },

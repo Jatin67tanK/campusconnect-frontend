@@ -1,158 +1,111 @@
-import {
-  MdCalendarToday,
-  MdPayments,
-  MdAssessment,
-  MdCampaign,
-} from "react-icons/md";
-import { useSidebar } from "../Context/SidebarContext";
-
-/* ================= STUDENT DASHBOARD ================= */
+import { useEffect, useState } from "react";
+import { MdCalendarToday, MdPayments, MdAssessment, MdCampaign, MdAssignment } from "react-icons/md";
+import api from "../api/axiosConfig";
 
 export default function StudentDashboard() {
-  const { open } = useSidebar();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get("student/dashboard")
+      .then((r) => setData(r.data.data))
+      .catch((err) => console.error("Dashboard fetch failed", err))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const feeStatus = data?.feeStatus || "N/A";
+  const feePaid = feeStatus === "PAID";
+  const feeColor = feePaid ? "text-green-600" : "text-red-500";
+  const feeSub = feePaid ? "All dues cleared" : `₹${data?.feeAmount?.toFixed(2) || "0"} pending`;
 
   return (
-    <div className="min-h-screen bg-gray-50 overflow-x-hidden">
-      {/* ================= HEADER ================= */}
-      <header
-        className={`fixed top-0 right-0 h-16 bg-white border-b
-        transition-all duration-300 z-30
-        ${open ? "left-64" : "left-20"}`}
-      >
-        <div className="h-full px-6 flex items-center justify-between">
-          {/* LEFT */}
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">
-              Student Dashboard
-            </h1>
-            <p className="text-sm text-gray-500 hidden sm:block">
-              Welcome back, here's an overview of your academic status.
-            </p>
-          </div>
+    <div className="space-y-8">
+      {/* PAGE TITLE FOR MOBILE/DESKTOP */}
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold text-gray-900">Dashboard Overview</h1>
+        <p className="text-gray-500 text-sm">Welcome back, {data?.studentName || "Student"}</p>
+      </div>
 
-          {/* RIGHT */}
-          <div className="flex items-center gap-3">
-            <div className="text-right hidden sm:block">
-              <p className="text-sm font-semibold text-gray-800">
-                Alex Johnson
-              </p>
-              <p className="text-xs text-gray-500">
-                B.Tech - CS (Sem 5)
-              </p>
-            </div>
-            <img
-              src="https://i.pravatar.cc/40?img=12"
-              alt="Student"
-              className="w-9 h-9 rounded-full"
-            />
-          </div>
+      {loading ? (
+        /* SKELETON GRID */
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {[...Array(5)].map((_, i) => (
+            <div key={i} className="bg-white rounded-2xl border border-gray-100 p-6 h-40 animate-pulse shadow-sm" />
+          ))}
         </div>
-      </header>
+      ) : (
+        /* RESPONSIVE CARD GRID */
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <DashboardCard
+            icon={<MdCalendarToday size={22} />}
+            iconBg="bg-indigo-50 text-indigo-600"
+            label="ATTENDANCE"
+            value={`${data?.attendancePercent ?? 0}%`}
+            sub={`${data?.presentClasses ?? 0} / ${data?.totalClasses ?? 0} classes`}
+            subColor={data?.attendancePercent >= 75 ? "text-green-600" : "text-red-500"}
+          />
 
-      {/* ================= MAIN ================= */}
-      <main
-        className={`pt-24 px-6 pb-14 transition-all duration-300
-        ${open ? "ml-64" : "ml-20"}`}
-      >
-        {/* ===== CENTERED CONTENT ===== */}
-        <div className="max-w-[1400px] mx-auto w-full">
-          {/* ================= DASHBOARD CARDS ================= */}
-          <div
-            className={`
-              grid gap-6
-              sm:grid-cols-2
-              ${
-                open
-                  ? "lg:grid-cols-4"
-                  : "md:grid-cols-4"
-              }
-            `}
-          >
-            {/* ===== ATTENDANCE ===== */}
-            <DashboardCard
-              icon={<MdCalendarToday size={22} />}
-              iconBg="bg-indigo-100 text-indigo-600"
-              label="ATTENDANCE"
-              value="82%"
-              sub="this sem"
-            />
+          <DashboardCard
+            icon={<MdPayments size={22} />}
+            iconBg="bg-orange-50 text-orange-600"
+            label="FEES"
+            value={feeStatus}
+            sub={feeSub}
+            subColor={feeColor}
+          />
 
-            {/* ===== FEES ===== */}
-            <DashboardCard
-              icon={<MdPayments size={22} />}
-              iconBg="bg-orange-100 text-orange-600"
-              label="FEES"
-              value="Unpaid"
-              sub="Due date: Oct 30, 2023"
-              subColor="text-red-500"
-            />
+          <DashboardCard
+            icon={<MdAssessment size={22} />}
+            iconBg="bg-green-50 text-green-600"
+            label="RESULTS"
+            value={data?.resultsEntered ? "Declared" : "Pending"}
+            sub={data?.resultsEntered ? "Results are available" : "Not entered yet"}
+            subColor={data?.resultsEntered ? "text-green-600" : "text-gray-400"}
+          />
 
-            {/* ===== RESULTS ===== */}
-            <DashboardCard
-              icon={<MdAssessment size={22} />}
-              iconBg="bg-green-100 text-green-600"
-              label="RESULTS"
-              value="View Latest"
-              sub="Semester 4 results declared"
-            />
+          <DashboardCard
+            icon={<MdCampaign size={22} />}
+            iconBg="bg-purple-50 text-purple-600"
+            label="LATEST NOTICE"
+            value="Notice"
+            sub={data?.latestNoticeTitle || "No notices yet"}
+            footer={data?.latestNoticeCreated ? new Date(data.latestNoticeCreated).toLocaleDateString("en-IN") : ""}
+          />
 
-            {/* ===== NOTICES ===== */}
-            <DashboardCard
-              icon={<MdCampaign size={22} />}
-              iconBg="bg-purple-100 text-purple-600"
-              label="NOTICES"
-              value="Mid-Semester"
-              sub="Exam Schedule Updated"
-              footer="Posted 2 hours ago"
-            />
-          </div>
+          <DashboardCard
+            icon={<MdAssignment size={22} />}
+            iconBg="bg-blue-50 text-blue-600"
+            label="ASSIGNMENTS"
+            value={`${data?.assignmentCount ?? 0}`}
+            sub="assignments available"
+          />
         </div>
-      </main>
+      )}
     </div>
   );
 }
 
-/* ================= CARD COMPONENT ================= */
-
-function DashboardCard({
-  icon,
-  iconBg,
-  label,
-  value,
-  sub,
-  subColor = "text-gray-500",
-  footer,
-}) {
+/* REUSABLE CARD COMPONENT */
+function DashboardCard({ icon, iconBg, label, value, sub, subColor = "text-gray-500", footer }) {
   return (
-    <div className="bg-white rounded-2xl border p-6 shadow-sm relative overflow-hidden">
-      {/* Decorative corner */}
-      <div className="absolute -top-10 -right-10 w-24 h-24 rounded-full bg-gray-50" />
-
-      {/* ICON */}
-      <div
-        className={`w-12 h-12 rounded-xl flex items-center justify-center mb-6 ${iconBg}`}
-      >
+    <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm relative overflow-hidden group hover:shadow-md transition-shadow duration-300">
+      {/* Decorative background circle */}
+      <div className="absolute -top-10 -right-10 w-24 h-24 rounded-full bg-gray-50 group-hover:bg-gray-100 transition-colors" />
+      
+      <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-6 relative z-10 ${iconBg}`}>
         {icon}
       </div>
-
-      {/* CONTENT */}
-      <p className="text-xs font-semibold text-gray-500 tracking-wide">
-        {label}
-      </p>
-
-      <p className="text-3xl font-bold text-gray-900 mt-2">
-        {value}
-      </p>
-
-      <p className={`text-sm mt-1 ${subColor}`}>
-        {sub}
-      </p>
-
-      {footer && (
-        <p className="text-xs text-gray-400 mt-4">
-          {footer}
-        </p>
-      )}
+      
+      <div className="relative z-10">
+        <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">{label}</p>
+        <p className="text-2xl font-black text-gray-800 mt-2">{value}</p>
+        <p className={`text-sm font-medium mt-1 ${subColor}`}>{sub}</p>
+        {footer && (
+           <div className="mt-4 pt-4 border-t border-gray-50">
+             <p className="text-xs text-gray-400 font-medium">{footer}</p>
+           </div>
+        )}
+      </div>
     </div>
   );
 }

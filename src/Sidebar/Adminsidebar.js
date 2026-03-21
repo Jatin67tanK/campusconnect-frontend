@@ -128,7 +128,11 @@ import {
   Bell,
   IndianRupee,
   MessageSquare,
-  FileBarChart2,
+  FileBarChart2, // For Reports
+  Calendar,      // For Timetable
+  Building2,     // For Dept
+  School,        // For Class
+  Settings2,     // For Academic Structure
   LogOut,
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
@@ -139,18 +143,20 @@ export default function AdminSidebar() {
   const { open, toggleSidebar } = useSidebar();
   const navigate = useNavigate();
 
-  const navItems = [
-    { name: "Dashboard", icon: LayoutDashboard, path: "/admin/dashboard" },
-    { name: "Student Management", icon: Users, path: "/admin/studentmanagement" },
-    { name: "Faculty Management", icon: UserCheck, path: "/admin/facultymanagement" },
-    { name: "Subject Management", icon: BookOpen, path: "/admin/subjectmanagement" },
-    { name: "Notice Management", icon: Bell, path: "/admin/noticemanagement" },
-    { name: "Fee Management", icon: IndianRupee, path: "/admin/feemanagement" },
-    { name: "Feedback & Complaints", icon: MessageSquare, path: "/admin/feedback&complaints" },
-    { name: "Report Management", icon: FileBarChart2, path: "/admin/reportsmanagement" },
-    { name: "Timetable Management", icon: FileBarChart2, path: "/admin/timetablemanagement" },
-    { name: "Dept Management", icon: FileBarChart2, path: "/admin/department" },
-  ];
+const navItems = [
+  { name: "Dashboard", icon: LayoutDashboard, path: "/admin/dashboard" },
+  { name: "Student Management", icon: Users, path: "/admin/studentmanagement" },
+  { name: "Faculty Management", icon: UserCheck, path: "/admin/facultymanagement" },
+  { name: "Subject Management", icon: BookOpen, path: "/admin/subjectmanagement" },
+  { name: "Notice Management", icon: Bell, path: "/admin/noticemanagement" },
+  { name: "Fee Management", icon: IndianRupee, path: "/admin/feemanagement" },
+  { name: "Feedback & Complaints", icon: MessageSquare, path: "/admin/feedback&complaints" },
+  { name: "Report Management", icon: FileBarChart2, path: "/admin/reportsmanagement" },
+  { name: "Timetable Management", icon: Calendar, path: "/admin/timetablemanagement" },
+  { name: "Dept Management", icon: Building2, path: "/admin/department" },
+  { name: "Class Management", icon: School, path: "/admin/class-management" },
+  { name: "College Department Management", icon: Settings2, path: "/admin/academic-structure" },
+];
 
   const handleLogout = () => {
     localStorage.clear();

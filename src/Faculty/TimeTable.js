@@ -171,42 +171,50 @@
 //     </div>
 //   );
 // }
-import React from "react";
+import { useState, useEffect } from "react";
 import { useSidebar } from "../Context/SidebarContext";
+import { getFacultySubjects } from "../api/facultyApi";
 
 export default function MyTeachingTimetable() {
-   const { open } = useSidebar();
+  const { open } = useSidebar();
+  const [subjects, setSubjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const data = await getFacultySubjects();
+        if (Array.isArray(data)) {
+          setSubjects(data);
+        }
+      } catch (error) {
+        console.error("Error:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  // Mock data for now - you can integrate with backend timetable API later
   const slots = [
     {
       time: "09:00 - 10:00",
-      monday: { subject: "Advanced Algorithms", code: "CS-401 • Sem VI", room: "Room 302", color: "blue" },
-      wednesday: { subject: "Discrete Math", code: "CS-201 • Sem III", room: "Lab 1", color: "yellow" },
-      friday: { subject: "Advanced Algorithms", code: "CS-401 • Sem VI", room: "Room 302", color: "blue" },
+      monday: subjects[0] ? { subject: subjects[0].subjectName, code: `Sem ${subjects[0].semester}`, room: "Room 302", color: "blue" } : null,
+      wednesday: subjects[1] ? { subject: subjects[1].subjectName, code: `Sem ${subjects[1].semester}`, room: "Lab 1", color: "yellow" } : null,
     },
     {
       time: "10:00 - 11:00",
-      tuesday: { subject: "Theory of Computation", code: "CS-402 • Sem IV", room: "Room 105", color: "green" },
-      thursday: { subject: "Discrete Math", code: "CS-201 • Sem III", room: "Lab 1", color: "yellow" },
+      tuesday: subjects[2] ? { subject: subjects[2].subjectName, code: `Sem ${subjects[2].semester}`, room: "Room 105", color: "green" } : null,
     },
     {
       time: "11:00 - 12:00",
-      monday: { subject: "Data Structures", code: "CS-202 • Sem II", room: "Room 201", color: "indigo" },
-      tuesday: { subject: "Data Structures", code: "CS-202 • Sem II", room: "Room 201", color: "indigo" },
-      friday: { subject: "Data Structures", code: "CS-202 • Sem II", room: "Room 201", color: "indigo" },
-    },
-    {
-      time: "12:00 - 01:00",
       lunch: true,
     },
     {
-      time: "01:00 - 02:00",
-      wednesday: { subject: "Machine Learning", code: "CS-501 • Sem VIII", room: "Lab 4", color: "red" },
-      thursday: { subject: "Machine Learning", code: "CS-501 • Sem VIII", room: "Lab 4", color: "red" },
-    },
-    {
-      time: "02:00 - 03:00",
-      monday: { subject: "Database Systems", code: "CS-401 • Sem IV", room: "Room 101", color: "purple" },
-      wednesday: { subject: "Database Systems", code: "CS-401 • Sem IV", room: "Room 102", color: "purple" },
+      time: "12:00 - 01:00",
+      thursday: subjects[0] ? { subject: subjects[0].subjectName, code: `Sem ${subjects[0].semester}`, room: "Lab 4", color: "red" } : null,
     },
   ];
 
@@ -223,92 +231,76 @@ export default function MyTeachingTimetable() {
     };
 
     return (
-      <div className={`subject-card ${colorMap[data.color]}`}>
-        <div className="font-medium text-gray-800">
-          {data.subject}
-        </div>
-        <div className="text-xs text-gray-500">
-          {data.code}
-        </div>
-        <div className="text-xs font-medium">
-          {data.room}
-        </div>
+      <div className={`p-3 border-l-4 rounded ${colorMap[data.color] || colorMap.blue}`}>
+        <div className="font-medium text-gray-800 text-sm">{data.subject}</div>
+        <div className="text-xs text-gray-500">{data.code}</div>
+        <div className="text-xs font-medium">{data.room}</div>
       </div>
     );
   };
 
+  if (loading) {
+    return (
+      <main className={`pt-24 px-6 pb-14 transition-all duration-300 ${open ? "ml-64" : "ml-20"}`}>
+        <div className="p-6 text-gray-500">Loading timetable...</div>
+      </main>
+    );
+  }
+
   return (
-    <main
-        className={`pt-24 px-6 pb-14 transition-all duration-300
-        ${open ? "ml-64" : "ml-20"}`}
-      >
+    <main className={`pt-24 px-6 pb-14 transition-all duration-300 ${open ? "ml-64" : "ml-20"}`}>
       <div className="p-6">
-
         <div className="bg-white rounded-xl border shadow-sm p-6 space-y-6">
-
-          {/* HEADER */}
           <div>
             <h1 className="text-2xl font-semibold text-gray-800">
               My Teaching Timetable
             </h1>
             <p className="text-sm text-blue-600">
-              Academic Year 2023–24 • Semester II
+              Academic Year 2023–24
             </p>
           </div>
 
-          {/* TIMETABLE GRID */}
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
-
               <thead>
                 <tr className="text-gray-500 border-b bg-gray-50">
-                  <th className="th">TIME SLOT</th>
-                  <th className="th">MONDAY</th>
-                  <th className="th">TUESDAY</th>
-                  <th className="th">WEDNESDAY</th>
-                  <th className="th">THURSDAY</th>
-                  <th className="th">FRIDAY</th>
+                  <th className="p-3 text-left font-medium">TIME SLOT</th>
+                  <th className="p-3 text-left font-medium">MONDAY</th>
+                  <th className="p-3 text-left font-medium">TUESDAY</th>
+                  <th className="p-3 text-left font-medium">WEDNESDAY</th>
+                  <th className="p-3 text-left font-medium">THURSDAY</th>
+                  <th className="p-3 text-left font-medium">FRIDAY</th>
                 </tr>
               </thead>
 
               <tbody>
-                {slots.map((row, index) => (
+                {slots.map((row, index) =>
                   row.lunch ? (
                     <tr key={index} className="bg-blue-50">
-                      <td className="td font-medium text-blue-600">
-                        {row.time}
-                      </td>
-                      <td colSpan="5" className="td text-center text-blue-600 font-medium">
+                      <td className="p-3 font-medium text-blue-600">{row.time}</td>
+                      <td colSpan="5" className="p-3 text-center text-blue-600 font-medium">
                         LUNCH BREAK
                       </td>
                     </tr>
                   ) : (
                     <tr key={index} className="border-b hover:bg-gray-50">
-
-                      <td className="td font-medium text-gray-700">
-                        {row.time}
-                      </td>
-
-                      <td className="td">{renderCard(row.monday)}</td>
-                      <td className="td">{renderCard(row.tuesday)}</td>
-                      <td className="td">{renderCard(row.wednesday)}</td>
-                      <td className="td">{renderCard(row.thursday)}</td>
-                      <td className="td">{renderCard(row.friday)}</td>
-
+                      <td className="p-3 font-medium text-gray-700">{row.time}</td>
+                      <td className="p-3">{renderCard(row.monday)}</td>
+                      <td className="p-3">{renderCard(row.tuesday)}</td>
+                      <td className="p-3">{renderCard(row.wednesday)}</td>
+                      <td className="p-3">{renderCard(row.thursday)}</td>
+                      <td className="p-3">{renderCard(row.friday)}</td>
                     </tr>
                   )
-                ))}
+                )}
               </tbody>
-
             </table>
           </div>
 
-          {/* FOOTER */}
           <div className="flex justify-between text-xs text-gray-400 pt-3">
-            <div>Timetable is read-only. Contact Department Head for schedule changes.</div>
-            <div>Last updated: Oct 24, 2023</div>
+            <div>Timetable is read-only. Contact admin for schedule changes.</div>
+            <div>Last updated: {new Date().toLocaleDateString()}</div>
           </div>
-
         </div>
       </div>
     </main>
