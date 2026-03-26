@@ -148,6 +148,7 @@ const navItems = [
   { name: "Student Management", icon: Users, path: "/admin/studentmanagement" },
   { name: "Faculty Management", icon: UserCheck, path: "/admin/facultymanagement" },
   { name: "Subject Management", icon: BookOpen, path: "/admin/subjectmanagement" },
+  { name: "Internal Marks", icon: FileBarChart2, path: "/admin/internalmarks" },
   { name: "Notice Management", icon: Bell, path: "/admin/noticemanagement" },
   { name: "Fee Management", icon: IndianRupee, path: "/admin/feemanagement" },
   { name: "Feedback & Complaints", icon: MessageSquare, path: "/admin/feedback&complaints" },

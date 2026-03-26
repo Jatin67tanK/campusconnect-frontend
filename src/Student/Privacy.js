@@ -17,23 +17,6 @@ export default function PrivacyPolicy() {
           <h1 className="text-xl font-bold text-gray-900">
             Privacy Policy
           </h1>
-
-          <div className="hidden md:flex items-center gap-3">
-            <div className="text-right">
-              <p className="text-sm font-semibold text-gray-800">
-                John Doe
-              </p>
-              <p className="text-xs text-gray-500">
-                CS • Semester 4
-              </p>
-            </div>
-
-            <img
-              src="https://i.pravatar.cc/40?img=15"
-              alt="User"
-              className="w-9 h-9 rounded-full object-cover"
-            />
-          </div>
         </div>
       </header>
 

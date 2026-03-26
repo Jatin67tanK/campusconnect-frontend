@@ -1,344 +1,269 @@
-// import { useSidebar } from "../Context/SidebarContext";
-
-// /* ================= STUDENT TIMETABLE ================= */
-
-// export default function StudentTimetable() {
-//   const { open } = useSidebar();
-
-//   const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-
-//   const rows = [
-//     { label: "Extra Lecture", data: {} },
-
-//     {
-//       label: "Lecture-I",
-//       data: {
-//         Monday: {
-//           title: "DATA ANALYTICS - PYTHON USING PYTHAN[TH]",
-//           faculty: "Dr. Priti Tailor",
-//         },
-//         Tuesday: {
-//           title: "DATA ANALYTICS - PYTHON USING PYTHAN[PR]",
-//           faculty: "Dr. Priti Tailor",
-//         },
-//         Wednesday: {
-//           title: "AEC (PIPS)",
-//           faculty: "Saurabh Trivedi",
-//         },
-//         Thursday: {
-//           title: "DATA ANALYTICS - PYTHON USING PYTHAN[PR]",
-//           faculty: "Dr. Priti Tailor",
-//         },
-//         Friday: {
-//           title: "E-COMMERCE AND CYBER SECURITY",
-//           faculty: "Dr. Jaimin Shukla",
-//         },
-//       },
-//     },
-
-//     {
-//       label: "Lecture-II",
-//       data: {
-//         Monday: {
-//           title: "E-COMMERCE AND CYBER SECURITY",
-//           faculty: "Dr. Jaimin Shukla",
-//         },
-//         Tuesday: {
-//           title: "FULL STACK DEVELOPMENT[PR]",
-//           faculty: "Sanskriti Ramani",
-//         },
-//         Wednesday: {
-//           title: "FULL STACK DEVELOPMENT[TH]",
-//           faculty: "Sanskriti Ramani",
-//         },
-//         Thursday: {
-//           title: "DATA ANALYTICS - PYTHON USING PYTHAN[PR]",
-//           faculty: "Dr. Priti Tailor",
-//         },
-//         Friday: {
-//           title: "AEC (PIPS)",
-//           faculty: "Saurabh Trivedi",
-//         },
-//       },
-//     },
-
-//     {
-//       label: "Lecture-III",
-//       data: {
-//         Monday: {
-//           title: "E-COMMERCE AND CYBER SECURITY",
-//           faculty: "Dr. Jaimin Shukla",
-//         },
-//         Tuesday: {
-//           title: "FULL STACK DEVELOPMENT[TH]",
-//           faculty: "Sanskriti Ramani",
-//         },
-//         Wednesday: {
-//           title: "FULL STACK DEVELOPMENT[PR]",
-//           faculty: "Sanskriti Ramani",
-//         },
-//         Thursday: {
-//           title: "FULL STACK DEVELOPMENT[TH]",
-//           faculty: "Sanskriti Ramani",
-//         },
-//         Friday: {
-//           title: "DATA ANALYTICS - PYTHON USING PYTHAN[TH]",
-//           faculty: "Dr. Priti Tailor",
-//         },
-//       },
-//     },
-
-//     { label: "Lecture-IV", data: {} },
-//     { label: "Lecture-V", data: {} },
-//     { label: "Lecture-VI", data: {} },
-//     { label: "Lecture-VII", data: {} },
-//     { label: "Lecture-VIII", data: {} },
-//     { label: "Remedial", data: {} },
-//   ];
-
-//   return (
-//     <div className="min-h-screen bg-gray-50 overflow-x-hidden">
-//       {/* ================= HEADER ================= */}
-//       <header
-//         className={`fixed top-0 right-0 h-16 bg-white border-b
-//         transition-all duration-300 z-30
-//         ${open ? "left-64" : "left-20"}`}
-//       >
-//         <div className="h-full px-8 flex items-center justify-between">
-//           <div>
-//             <h1 className="text-xl font-bold text-gray-900">
-//               Student Timetable
-//             </h1>
-//             <p className="text-sm text-gray-500">
-//               Weekly Schedule: Monday - Saturday
-//             </p>
-//           </div>
-
-//           <div className="hidden md:flex items-center gap-3">
-//             <div className="text-right">
-//               <p className="text-sm font-semibold text-gray-800">
-//                 Sanskriti Ramani
-//               </p>
-//               <p className="text-xs text-gray-500">
-//                 B.Tech CS • Sem 6
-//               </p>
-//             </div>
-
-//             <img
-//               src="https://i.pravatar.cc/40?img=32"
-//               alt="Student"
-//               className="w-9 h-9 rounded-full object-cover"
-//             />
-//           </div>
-//         </div>
-//       </header>
-
-//       {/* ================= MAIN ================= */}
-//       <main
-//         className={`pt-24 px-6 pb-16 transition-all duration-300
-//         ${open ? "ml-64" : "ml-20"}`}
-//       >
-//         <div className="bg-white border rounded-2xl overflow-x-auto">
-//           <table className="w-full text-sm">
-//             {/* ===== TABLE HEADER ===== */}
-//             <thead>
-//               <tr className="bg-gray-50 text-gray-700 border-b">
-//                 <th className="px-6 py-4 text-left font-semibold border-r">
-//                   Lecture
-//                 </th>
-//                 {days.map((d) => (
-//                   <th
-//                     key={d}
-//                     className="px-6 py-4 text-center font-semibold border-r"
-//                   >
-//                     {d}
-//                   </th>
-//                 ))}
-//               </tr>
-//             </thead>
-
-//             {/* ===== TABLE BODY ===== */}
-//             <tbody>
-//               {rows.map((row, i) => (
-//                 <tr key={i} className="border-t">
-//                   {/* Lecture label */}
-//                   <td className="px-6 py-6 border-r text-gray-600 font-medium w-[140px]">
-//                     {row.label}
-//                   </td>
-
-//                   {/* Day cells */}
-//                   {days.map((day) => {
-//                     const cell = row.data[day];
-
-//                     return (
-//                       <td
-//                         key={day}
-//                         className="px-4 py-6 border-r align-top text-center min-h-[110px]"
-//                       >
-//                         {cell && (
-//                           <div className="space-y-1">
-//                             <p className="font-semibold text-gray-900 text-xs leading-snug">
-//                               {cell.title}
-//                             </p>
-//                             <p className="text-[11px] text-gray-500">
-//                               {cell.faculty}
-//                             </p>
-//                           </div>
-//                         )}
-//                       </td>
-//                     );
-//                   })}
-//                 </tr>
-//               ))}
-//             </tbody>
-//           </table>
-//         </div>
-
-//         {/* ===== FOOTER ===== */}
-//         <p className="text-center text-gray-400 mt-10 text-sm">
-//           © 2024 CampusConnect University System. All rights reserved.
-//         </p>
-//       </main>
-//     </div>
-//   );
-// }
-import React, { useState, useEffect } from "react";
-import api from "../api/axiosConfig";
+import { useState, useEffect } from "react";
 import { useSidebar } from "../Context/SidebarContext";
+import api from "../api/axiosConfig";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+const COLORS = [
+  "border-l-blue-500 text-blue-600 bg-blue-50",
+  "border-l-emerald-500 text-emerald-600 bg-emerald-50",
+  "border-l-violet-500 text-violet-600 bg-violet-50",
+  "border-l-amber-500 text-amber-600 bg-amber-50",
+  "border-l-rose-500 text-rose-600 bg-rose-50",
+  "border-l-indigo-500 text-indigo-600 bg-indigo-50",
+];
+
+const subjectColor = (subjectId) => COLORS[(subjectId || 0) % COLORS.length];
+
+const buildGrid = (schedule) => {
+  const allEntries = Object.values(schedule).flat();
+  const timeSlots  = [...new Set(allEntries.map((e) => e.timeSlot))].sort();
+  const grid = {};
+  timeSlots.forEach((slot) => {
+    grid[slot] = {};
+    DAYS.forEach((day) => {
+      const dayEntries  = schedule[day] || [];
+      grid[slot][day]   = dayEntries.find((e) => e.timeSlot === slot) || null;
+    });
+  });
+  return { timeSlots, grid };
+};
+
+function SlotCard({ entry }) {
+  if (!entry) return null;
+  const color = subjectColor(entry.subjectId);
+  return (
+    <div className={`p-2.5 border-l-4 rounded-xl ${color}`}>
+      <p className="font-bold text-gray-800 text-sm leading-tight">{entry.subjectName}</p>
+      <p className="text-xs text-gray-500 mt-0.5">{entry.facultyName}</p>
+      <p className="text-[10px] font-bold text-gray-400 mt-0.5 uppercase tracking-wide">
+        {entry.roomNumber || "—"}
+      </p>
+    </div>
+  );
+}
+
 export default function MyTimetable() {
   const { open } = useSidebar();
-  const [data,    setData]    = useState(null);  // { course, semester, section, entries[] }
-  const [loading, setLoading] = useState(true);
-  const [error,   setError]   = useState("");
+
+  const [classInfo, setClassInfo] = useState({ course: "", semester: "", section: "" });
+  const [timeSlots, setTimeSlots] = useState([]);
+  const [grid,      setGrid]      = useState({});
+  const [loading,   setLoading]   = useState(true);
+  const [error,     setError]     = useState("");
 
   useEffect(() => {
+    const fetchTimetable = async () => {
+      try {
+        const res     = await api.get("/api/timetable/student/my-schedule");
+        const payload = res.data?.data;
+        const schedule = payload?.schedule || {};
+
+        setClassInfo({
+          course:   payload?.course   || "",
+          semester: payload?.semester || "",
+          section:  payload?.section  || "",
+        });
+
+        const { timeSlots, grid } = buildGrid(schedule);
+        setTimeSlots(timeSlots);
+        setGrid(grid);
+      } catch (err) {
+        setError(err.response?.data?.message || "Failed to load timetable");
+      } finally {
+        setLoading(false);
+      }
+    };
     fetchTimetable();
   }, []);
 
-  const fetchTimetable = async () => {
-    try {
-      setLoading(true);
-      const res = await api.get("student/timetable");
-      setData(res.data.data);
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to load timetable");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ── BUILD GRID: { timeSlot → { Mon: entry, Tue: entry, ... } } ────────
-  const buildGrid = (entries) => {
-    const timeSlots = [...new Set(entries.map((e) => e.timeSlot))].sort();
-    const grid = {};
-    timeSlots.forEach((slot) => {
-      grid[slot] = {};
-      DAYS.forEach((day) => {
-        const match = entries.find(
-          (e) => e.timeSlot === slot && e.day === day
-        );
-        grid[slot][day] = match || null;
-      });
-    });
-    return { timeSlots, grid };
-  };
-
-  const renderCell = (entry) => {
-    if (!entry) return <span className="text-gray-300 text-xs">—</span>;
-    return (
-      <div className="space-y-1">
-        <div className="font-medium text-gray-800 text-sm">{entry.subject?.subjectName}</div>
-        <div className="text-xs text-gray-500">{entry.faculty?.facultyName}</div>
-        <div className="text-xs text-blue-600">{entry.room}</div>
-      </div>
-    );
-  };
-
-  if (loading) {
-    return (
-      <div className={`pt-20 px-6 transition-all ${open ? "ml-64" : "ml-20"}`}>
-        <p className="text-gray-400">Loading timetable...</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className={`pt-20 px-6 transition-all ${open ? "ml-64" : "ml-20"}`}>
-        <p className="text-red-400">{error}</p>
-      </div>
-    );
-  }
-
-  const entries   = data?.entries || [];
-  const { timeSlots, grid } = buildGrid(entries);
-
   return (
-    <div className="bg-gray-50 min-h-screen overflow-x-hidden">
+    <div className="min-h-screen bg-[#F4F6FB] font-sans">
 
-      {/* HEADER */}
-      <header className={`fixed top-0 right-0 h-16 bg-white border-b transition-all duration-300 z-30 ${open ? "left-64" : "left-20"}`}>
+      {/* ── HEADER ── */}
+      <header className={`fixed top-0 right-0 h-16 bg-white border-b border-gray-200
+        shadow-sm transition-all duration-300 z-30
+        ${open ? "left-64" : "left-20"}`}>
         <div className="h-full px-8 flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold text-gray-900">My Timetable</h1>
-            {data && (
-              <p className="text-xs text-gray-500">
-                {data.course} — Semester {data.semester} — Section {data.section}
-              </p>
-            )}
+            <h1 className="text-lg font-bold tracking-tight text-gray-900">My Timetable</h1>
+            <p className="text-xs text-gray-400 hidden sm:block mt-0.5">
+              Your weekly class schedule.
+            </p>
           </div>
+          {!loading && classInfo.course && (
+            <span className="hidden sm:inline-flex items-center gap-2 text-xs font-bold
+              bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-full px-4 py-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse" />
+              {classInfo.course}
+              {classInfo.semester ? ` · Sem ${classInfo.semester}` : ""}
+              {classInfo.section  ? ` · Sec ${classInfo.section}`  : ""}
+            </span>
+          )}
         </div>
       </header>
 
-      <main className={`pt-24 px-6 pb-12 transition-all duration-300 ${open ? "ml-64" : "ml-20"}`}>
-        <div className="bg-white rounded-xl border shadow-sm p-6">
+      {/* ── MAIN ── */}
+      <main className={`pt-16 transition-all duration-300 ${open ? "ml-64" : "ml-20"}`}>
+        <div className="px-8 py-8 flex flex-col gap-6">
 
-          {entries.length === 0 ? (
-            <div className="text-center py-16 text-gray-400">
-              <p className="text-lg font-medium">No timetable assigned yet</p>
-              <p className="text-sm mt-1">Contact your administrator</p>
+          {/* PAGE TITLE */}
+          <div>
+            <h2 className="text-2xl font-extrabold text-gray-900 tracking-tight">
+              My Timetable
+            </h2>
+            <p className="text-sm text-gray-500 mt-1">Academic Year 2023–24</p>
+          </div>
+
+          {/* ── LOADING ── */}
+          {loading ? (
+            <div className="bg-white rounded-2xl border border-gray-200 border-t-4
+              border-t-gray-200 shadow-sm p-6 animate-pulse">
+              <div className="h-5 bg-gray-100 rounded w-1/3 mb-4" />
+              <div className="space-y-3">
+                {[...Array(5)].map((_, i) => (
+                  <div key={i} className="h-12 bg-gray-100 rounded-xl" />
+                ))}
+              </div>
             </div>
+
+          /* ── ERROR ── */
+          ) : error ? (
+            <div className="bg-white rounded-2xl border border-gray-200 border-t-4
+              border-t-rose-500 shadow-sm p-8 text-center">
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100
+                flex items-center justify-center mx-auto mb-4">
+                <span className="text-rose-400 text-xl font-black">!</span>
+              </div>
+              <p className="font-bold text-gray-700 text-sm">{error}</p>
+              <p className="text-gray-400 text-xs mt-1">Contact admin if the issue persists.</p>
+            </div>
+
+          /* ── TIMETABLE CARD ── */
           ) : (
-            <>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm border-collapse min-w-[700px]">
-                  <thead>
-                    <tr className="text-gray-500 border-b bg-gray-50">
-                      <th className="px-4 py-3 text-left font-medium text-xs uppercase">Time Slot</th>
-                      {DAYS.map((d) => (
-                        <th key={d} className="px-4 py-3 text-left font-medium text-xs uppercase">{d}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {timeSlots.map((slot, i) => (
-                      <tr key={slot} className={`border-b hover:bg-gray-50 ${i % 2 === 0 ? "" : "bg-gray-50/50"}`}>
-                        <td className="px-4 py-3 font-medium text-gray-700 whitespace-nowrap text-xs">
-                          {slot}
-                        </td>
-                        {DAYS.map((day) => (
-                          <td key={day} className="px-4 py-3 min-w-[130px]">
-                            {renderCell(grid[slot][day])}
-                          </td>
+            <div className="bg-white rounded-2xl border border-gray-200 border-t-4
+              border-t-indigo-500 shadow-sm overflow-hidden">
+
+              {/* Card header */}
+              <div className="px-6 py-4 border-b border-gray-100 flex items-center
+                justify-between flex-wrap gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="w-2 h-2 rounded-full bg-indigo-500" />
+                  <h3 className="font-bold text-sm tracking-wide text-gray-800 uppercase">
+                    Weekly Schedule
+                  </h3>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {classInfo.course && (
+                    <span className="text-[10px] font-bold border px-2.5 py-0.5 rounded-full
+                      bg-indigo-50 text-indigo-600 border-indigo-200">
+                      {classInfo.course}
+                    </span>
+                  )}
+                  {classInfo.semester && (
+                    <span className="text-[10px] font-bold border px-2.5 py-0.5 rounded-full
+                      bg-violet-50 text-violet-600 border-violet-200">
+                      Semester {classInfo.semester}
+                    </span>
+                  )}
+                  {classInfo.section && (
+                    <span className="text-[10px] font-bold border px-2.5 py-0.5 rounded-full
+                      bg-emerald-50 text-emerald-600 border-emerald-200">
+                      Section {classInfo.section}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Empty state */}
+              {timeSlots.length === 0 ? (
+                <div className="py-16 text-center px-6">
+                  <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100
+                    flex items-center justify-center mx-auto mb-4">
+                    <span className="text-2xl">📅</span>
+                  </div>
+                  <p className="font-bold text-gray-600 text-sm">
+                    No timetable found for your class.
+                  </p>
+                  <p className="text-gray-400 text-xs mt-1">
+                    Contact admin to set up the timetable.
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm border-collapse">
+
+                    {/* Table head */}
+                    <thead>
+                      <tr className="bg-gray-50 border-b border-gray-100">
+                        <th className="px-5 py-3 text-left w-36">
+                          <p className="text-[10px] font-black text-gray-400
+                            uppercase tracking-widest">
+                            Time Slot
+                          </p>
+                        </th>
+                        {DAYS.map((d) => (
+                          <th key={d} className="px-3 py-3 text-left min-w-[150px]">
+                            <p className="text-[10px] font-black text-gray-400
+                              uppercase tracking-widest">
+                              {d}
+                            </p>
+                          </th>
                         ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
 
-              {/* FOOTER */}
-              <div className="flex justify-between text-xs text-gray-400 pt-4 mt-4 border-t">
-                <span>
-                  {data?.course} • Semester {data?.semester} • Section {data?.section}
-                </span>
-                <span>{entries.length} sessions scheduled</span>
+                    {/* Table body */}
+                    <tbody>
+                      {timeSlots.map((slot, i) => (
+                        <tr
+                          key={slot}
+                          className={`border-b border-gray-100 transition-colors duration-150
+                            hover:bg-gray-50/60
+                            ${i === timeSlots.length - 1 ? "border-none" : ""}`}
+                        >
+                          {/* Time slot cell */}
+                          <td className="px-5 py-4 whitespace-nowrap">
+                            <span className="inline-flex items-center px-3 py-1.5 rounded-xl
+                              bg-gray-100 text-xs font-black text-gray-600">
+                              {slot}
+                            </span>
+                          </td>
+
+                          {/* Day cells */}
+                          {DAYS.map((day) => (
+                            <td key={day} className="px-3 py-3">
+                              {grid[slot]?.[day]
+                                ? <SlotCard entry={grid[slot][day]} />
+                                : <div className="h-full flex items-center justify-center py-2">
+                                    <span className="text-gray-200 text-lg font-black">—</span>
+                                  </div>
+                              }
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* Card footer */}
+              <div className="px-6 py-4 border-t border-gray-100 bg-gray-50
+                flex items-center justify-between flex-wrap gap-2">
+                <p className="text-xs text-gray-400 font-medium">
+                  Timetable is read-only. Contact admin for schedule changes.
+                </p>
+                <p className="text-xs text-gray-400 font-medium">
+                  Last updated: {new Date().toLocaleDateString("en-IN", {
+                    day: "numeric", month: "short", year: "numeric",
+                  })}
+                </p>
               </div>
-            </>
+            </div>
           )}
+
+         
         </div>
       </main>
     </div>

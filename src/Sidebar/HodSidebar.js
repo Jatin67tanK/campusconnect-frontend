@@ -4,6 +4,7 @@ import {
   UserCog,
   Bell,
   FileText,
+  FileBarChart2,
   LogOut,
 } from "lucide-react";
 import { useSidebar } from "../Context/SidebarContext";
@@ -16,6 +17,7 @@ export default function HodSidebar() {
   const navItems = [
     { name: "Dashboard", path: "/hod/dashboard", icon: LayoutDashboard },
     { name: "Admin Management", path: "/hod/adminmanagement", icon: UserCog },
+    { name: "Internal Marks", path: "/hod/internalmarks", icon: FileBarChart2 },
     { name: "Notices", path: "/hod/notices", icon: Bell },
     { name: "Reports", path: "/hod/reports", icon: FileText },
   ];

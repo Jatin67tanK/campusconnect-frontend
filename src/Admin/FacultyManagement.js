@@ -370,22 +370,33 @@ function FacultyModal({ title, data, onClose, onSave, isEdit }) {
     return Object.keys(e).length === 0;
   };
 
-  const handleSubmit = async () => {
-    if (!validate()) return;
+const handleSubmit = async () => {
+  if (!validate()) return;
 
-    setLoading(true); // ✅ start loader
-    try {
-      // Simulate API delay
-      await new Promise((res) => setTimeout(res, 1500));
+  setLoading(true);
+  try {
+    // Find the actual department name from the departments list
+    const selectedDept = departments.find(
+      (d) => String(d.departmentId) === String(form.departmentId)
+    );
 
-      // Call parent save function
-      onSave(form);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false); // ✅ stop loader
-    }
-  };
+    // Create the payload to match FacultyDTO.java
+    const payload = {
+      facultyId: form.facultyId,
+      facultyName: form.facultyName,
+      email: form.email,
+      phone: form.phone,
+      classIds: form.classIds.map(Number), // Ensure IDs are Numbers
+      department: selectedDept ? selectedDept.departmentName : "" // Map ID to Name
+    };
+
+    onSave(payload); // Send the corrected payload
+  } catch (err) {
+    console.error(err);
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">

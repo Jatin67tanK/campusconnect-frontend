@@ -65,7 +65,7 @@ export default function Dashboard() {
   }, []);
   return (
     <main
-      className={`pt-20 px-6 py-8 bg-gray-50 min-h-screen transition-all duration-300
+      className={`pt-6 px-6 py-8 bg-gray-50 min-h-screen transition-all duration-300
         ${open ? "ml-1" : "ml-1"}`}
     >
       <HodHeader />

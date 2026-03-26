@@ -369,7 +369,7 @@ export default function FeeManagement() {
         </div>
       </header>
 
-      <main className={`pt-20 px-6 pb-10 transition-all duration-300 ${open ? "ml-64" : "ml-20"}`}>
+      <main className={`pt-6 px-6 pb-10 transition-all duration-300 `}>
 
         {/* SUMMARY CARDS */}
         <div className="grid grid-cols-3 gap-4 mb-6">

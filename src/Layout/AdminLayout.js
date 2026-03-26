@@ -7,18 +7,11 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar */}
       <AdminSidebar />
 
-      {/* Main Content Area */}
-      <div
-        className={`
-          flex-1 transition-all duration-300
-          ${open ? "ml-64" : "ml-20"}
-        `}
-      >
-        {/* Page Content */}
-        <main className="pt-16 p-6 min-h-screen">
+      {/* ml-64 when sidebar open, ml-20 when collapsed — matches sidebar widths */}
+      <div className={`flex-1 pt-16  transition-all duration-300 ${open ? "ml-64" : "ml-20"}`}>
+        <main className="min-h-screen">
           <Outlet />
         </main>
       </div>

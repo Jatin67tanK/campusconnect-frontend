@@ -18,23 +18,6 @@ export default function AboutCampusConnect() {
           <h1 className="text-xl font-bold text-gray-900">
             About CampusConnect
           </h1>
-
-          <div className="hidden md:flex items-center gap-3">
-            <div className="text-right">
-              <p className="text-sm font-semibold text-gray-800">
-                Alex Johnson
-              </p>
-              <p className="text-xs text-gray-500">
-                BCA • Sem VI
-              </p>
-            </div>
-
-            <img
-              src="https://i.pravatar.cc/40?img=12"
-              alt="Student"
-              className="w-9 h-9 rounded-full object-cover"
-            />
-          </div>
         </div>
       </header>
 

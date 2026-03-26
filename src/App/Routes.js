@@ -25,7 +25,6 @@ import AdminLogin from "../Auth/AdminLogin";
 /* ===== HOD Pages ===== */
 import Dashboard from "../Hod/Dashboard";
 import AdminManagement from "../Hod/AdminManagement";
-import Notices from "../Hod/Notices";
 import Reports from "../Hod/Reports";
 
 
@@ -69,13 +68,12 @@ import TimetableManagement from "../Admin/TimetableManagement";
 import AddTimeTable from "../Admin/AddTimeTable";
 import EditTimeTable from "../Admin/EditTimeTable";
 import DepartmentManagement from "../Admin/DepartmentManagement";
-
+import AdminInternalMarks from "../Admin/AdminInternalMarks";
+import StudentInternalMarks from "../Student/InternalMarks";
+import MyTimetable from "../Student/MyTimetable";
+import FacultyInternalMarks from "../Faculty/InternalMarks";
+import HODInternalMarks from "../Hod/HODInternalMarks";
 /* ===== Student Pages ===== */
-
-
-
-
-
 export default function AppRoutes() {
   return (
     <BrowserRouter>
@@ -107,6 +105,8 @@ export default function AppRoutes() {
           {/* <Route path="notices" element={<Notices />} /> */}
           <Route path="notices" element={<StudentNotices />} />
           <Route path="reports" element={<Reports />} />
+          <Route path="internalmarks" element={<HODInternalMarks />} />
+          
         </Route>
         {/* <Route path="/" element={<Dashboard />} /> */}
         <Route path="/admin" element={<AdminLayout />}>
@@ -126,7 +126,7 @@ export default function AppRoutes() {
           <Route path="add-timetable" element={<AddTimeTable />} />
           <Route path="edit-timetable" element={<EditTimeTable />} />
           <Route path="department" element={<DepartmentManagement />} />
-
+          <Route path="internalmarks" element={<AdminInternalMarks />} />
         </Route>
 
         <Route path="/faculty" element={<FacultyLayout />}>
@@ -139,6 +139,7 @@ export default function AppRoutes() {
           <Route path="studymaterial" element={<StudyMaterial />} />
           <Route path="notice" element={<Notice />} />
           <Route path="timetable" element={<Timetable />} />
+          <Route path="internalmarks" element={<FacultyInternalMarks />} />
         </Route>
 
         <Route path="/student" element={<StudentLayout />}>
@@ -148,22 +149,18 @@ export default function AppRoutes() {
           <Route path="fees" element={<StudentFees />} />
           <Route path="attendance" element={<StudentAttendance />} />
           <Route path="assignment" element={<StudentAssignments />} />
-          <Route path="studymaterial" element={<StudyMaterial />} />
-          <Route path="notice" element={<StudentNotices />} />
-          <Route path="result" element={<StudentResults />} />
-          <Route path="timetable" element={<StudentTimetable />} />
           <Route path="studymaterial" element={<StudentStudyMaterial />} />
+          <Route path="notice" element={<StudentNotices />} />
+          <Route path="timetable" element={<StudentTimetable />} />
           <Route path="feedback" element={<StudentFeedback />} />
           <Route path="faculty" element={<FacultyDetails />} />
           <Route path="payment" element={<PaymentReceipt />} />
           <Route path="support" element={<HelpSupport />} />
           <Route path="about" element={<AboutCampusConnect />} />
           <Route path="privacy" element={<PrivacyPolicy />} />
+          <Route path="internalmarks" element={<StudentInternalMarks />} />
+
         </Route>
-
-
-
-
       </Routes>
     </BrowserRouter>
   );

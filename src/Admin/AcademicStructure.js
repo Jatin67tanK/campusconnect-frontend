@@ -394,7 +394,7 @@ const saveCourse = async (data) => {
       </header>
 
       {/* MAIN CONTENT - 4 PANELS */}
-      <main className={`pt-20 px-6 pb-8 transition-all duration-300 ${showFilters ? "mt-24" : "mt-0"}`}>
+      <main className={`${showFilters ? "pt-28" : "pt-6"} px-6 pb-8 transition-all duration-300 `}>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
           <DepartmentPanel
             departments={filteredDepts}

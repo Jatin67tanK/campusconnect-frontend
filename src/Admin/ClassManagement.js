@@ -117,7 +117,7 @@ export default function ClassManagement() {
       </header>
 
       {/* MAIN */}
-      <main className={`pt-20 px-8 pb-6 transition-all duration-300 ${open ? "ml-64" : "ml-20"}`}>
+      <main className={`pt-6 px-8 pb-6 transition-all duration-300 `}>
         {/* FILTERS */}
         <div className="flex gap-3 mb-5 items-center">
           <span className="text-xs text-gray-500 font-medium">Filter by Course:</span>

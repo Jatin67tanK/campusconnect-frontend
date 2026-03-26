@@ -3,7 +3,7 @@ import {
   MdPerson,
   MdEmail,
   MdPhone,
-  // MdLocationOn,
+  MdLocationOn,
   MdSchool,
   MdCalendarMonth,
   MdMenuBook,
@@ -23,16 +23,10 @@ export default function Profile() {
       try {
         const [profileRes, subjectsRes] = await Promise.all([
           getFacultyProfile(),
-          getFacultySubjects()
+          getFacultySubjects(),
         ]);
-
-        if (profileRes.status === "SUCCESS") {
-          setProfile(profileRes.data);
-        }
-        
-        if (Array.isArray(subjectsRes)) {
-          setSubjects(subjectsRes);
-        }
+        if (profileRes.status === "SUCCESS") setProfile(profileRes.data);
+        if (Array.isArray(subjectsRes)) setSubjects(subjectsRes);
       } catch (error) {
         console.error("Error fetching profile:", error);
         alert("Failed to load profile data");
@@ -40,164 +34,251 @@ export default function Profile() {
         setLoading(false);
       }
     };
-
     fetchData();
   }, []);
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f4f6f8] flex items-center justify-center">
-        <div className="text-gray-500">Loading profile...</div>
+      <div className="min-h-screen bg-[#F4F6FB] flex items-center justify-center font-sans">
+        <div className="flex flex-col items-center gap-3">
+          <span className="w-8 h-8 rounded-full border-4 border-indigo-200 border-t-indigo-500 animate-spin" />
+          <p className="text-sm text-gray-400 font-medium">Loading profile…</p>
+        </div>
       </div>
     );
   }
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-[#f4f6f8] flex items-center justify-center">
-        <div className="text-red-500">Failed to load profile</div>
+      <div className="min-h-screen bg-[#F4F6FB] flex items-center justify-center font-sans">
+        <p className="text-sm text-red-500 font-medium">Failed to load profile.</p>
       </div>
     );
   }
 
+  const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.facultyName)}&background=random&size=160`;
+  const isActive = profile.user?.active;
+
   return (
-    <div className="min-h-screen bg-[#f4f6f8]">
-      {/* ================= FIXED HEADER ================= */}
+    <div className="min-h-screen bg-[#F4F6FB] font-sans">
+
+      {/* ── HEADER ── */}
       <header
-        className={`fixed top-0 right-0 h-16 bg-white border-b z-40
-        transition-all duration-300
-        ${open ? "left-64" : "left-20"}`}
+        className={`fixed top-0 right-0 h-16 bg-white border-b border-gray-200
+          shadow-sm transition-all duration-300 z-30
+          ${open ? "left-64" : "left-20"}`}
       >
         <div className="h-full px-8 flex items-center justify-between">
-          <h1 className="text-lg font-semibold text-gray-900">My Profile</h1>
-
-          <div className="flex items-center gap-3">
-            <Badge>{profile.facultyName}</Badge>
-            <Badge>{profile.department}</Badge>
+          <div>
+            <h1 className="text-lg font-bold tracking-tight text-gray-900">My Profile</h1>
+            <p className="text-xs text-gray-400 hidden sm:block mt-0.5">
+              Your academic identity at a glance.
+            </p>
+          </div>
+          <div className="hidden md:flex items-center gap-4">
+            <div className="text-right">
+              <p className="text-sm font-semibold text-gray-800 leading-tight">
+                {profile.facultyName}
+              </p>
+              <p className="text-xs text-gray-400">{profile.department}</p>
+            </div>
             <img
-              src={`https://ui-avatars.com/api/?name=${encodeURIComponent(profile.facultyName)}&background=random`}
-              className="w-9 h-9 rounded-full"
-              alt="Profile"
+              src={avatarUrl}
+              alt=""
+              className="w-9 h-9 rounded-full object-cover ring-2 ring-indigo-200"
             />
           </div>
         </div>
       </header>
 
-      {/* ================= MAIN ================= */}
-      <main
-        className={`pt-24 transition-all duration-300
-        ${open ? "ml-64" : "ml-20"}`}
-      >
-        <div className="max-w-screen-2xl mx-auto px-8 pb-10 space-y-6">
-          {/* ================= TOP PROFILE CARD ================= */}
-          <div className="bg-white rounded-2xl border px-10 py-8 flex items-center justify-between">
-            <div className="flex items-center gap-8">
-              <img
-                src={`https://ui-avatars.com/api/?name=${encodeURIComponent(profile.facultyName)}&background=random&size=160`}
-                className="w-24 h-24 rounded-full"
-                alt="Profile"
+      {/* ── MAIN ── */}
+      <div className={`pt-16 transition-all duration-300 ${open ? "ml-64" : "ml-20"}`}>
+        <div className="px-8 py-8 flex flex-col gap-6">
+
+          {/* PAGE TITLE */}
+          <div>
+            <h2 className="text-2xl font-extrabold text-gray-900 tracking-tight">
+              Faculty Profile
+            </h2>
+            <p className="text-sm text-gray-500 mt-1">Academic Year 2023–24</p>
+          </div>
+
+          {/* HERO CARD */}
+          <div className="bg-white rounded-2xl border border-gray-200 border-t-4 border-t-indigo-500 shadow-sm">
+            <div className="h-28 rounded-t-2xl bg-gradient-to-r from-indigo-500 via-indigo-400 to-violet-400 relative overflow-hidden">
+              <div
+                className="absolute inset-0 opacity-20"
+                style={{
+                  backgroundImage:
+                    "repeating-linear-gradient(45deg,transparent,transparent 10px,rgba(255,255,255,.15) 10px,rgba(255,255,255,.15) 20px)",
+                }}
               />
-
-              <div>
-                <h2 className="text-2xl font-semibold text-gray-900">
-                  {profile.facultyName}
-                </h2>
-
-                <p className="text-sm text-gray-500 mt-1">
-                  Faculty ID: {profile.facultyId}
-                </p>
-
-                <div className="flex gap-8 mt-4 text-sm text-gray-600">
-                  <Meta icon={MdMenuBook} label="Department" value={profile.department} />
-                  <Meta icon={MdWork} label="Status" value={profile.user?.active ? "Active" : "Inactive"} />
+            </div>
+            <div className="px-8 pb-7">
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 -mt-10 relative z-10">
+                <div className="flex items-end gap-5">
+                  <img
+                    src={avatarUrl}
+                    alt=""
+                    className="w-20 h-20 rounded-2xl object-cover ring-4 ring-white shadow-lg shrink-0"
+                  />
+                  <div className="mb-1">
+                    <h2 className="text-xl font-extrabold text-gray-900 tracking-tight leading-tight">
+                      {profile.facultyName}
+                    </h2>
+                    <p className="text-sm text-gray-500 mt-0.5">
+                      Faculty ID: {profile.facultyId} ·{" "}
+                      {profile.user?.role || "Faculty"}
+                    </p>
+                  </div>
                 </div>
+                <span
+                  className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full
+                    border text-xs font-bold self-start sm:self-auto sm:mb-1
+                    ${isActive
+                      ? "bg-emerald-50 text-emerald-600 border-emerald-200"
+                      : "bg-red-50 text-red-500 border-red-200"
+                    }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full animate-pulse
+                      ${isActive ? "bg-emerald-500" : "bg-red-400"}`}
+                  />
+                  {isActive ? "Active Faculty" : "Inactive"}
+                </span>
               </div>
             </div>
-
-            <span className={`px-4 py-1.5 rounded-full text-sm font-semibold ${
-              profile.user?.active 
-                ? "bg-green-100 text-green-600" 
-                : "bg-red-100 text-red-600"
-            }`}>
-              {profile.user?.active ? "Active Faculty" : "Inactive"}
-            </span>
           </div>
 
-          {/* ================= GRID CONTENT ================= */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <Card title="Personal Information" icon={MdPerson}>
-              <InfoGrid>
-                <InfoItem label="Full Name" value={profile.facultyName} />
-                <InfoItem label="Email Address" value={profile.user?.email || "N/A"} icon={MdEmail} />
-                <InfoItem label="Phone Number" value={profile.phone || "N/A"} icon={MdPhone} />
-                <InfoItem label="Username" value={profile.user?.username || "N/A"} icon={MdPerson} />
-              </InfoGrid>
-            </Card>
+          {/* PERSONAL INFO */}
+          <Section title="Personal Information" accent="indigo">
+            <InfoGrid>
+              <InfoItem
+                label="Full Name"
+                value={profile.facultyName}
+                icon={MdPerson}
+              />
+              <InfoItem
+                label="Email Address"
+                value={profile.user?.email || "N/A"}
+                icon={MdEmail}
+              />
+              <InfoItem
+                label="Phone Number"
+                value={profile.phone || "N/A"}
+                icon={MdPhone}
+              />
+              <InfoItem
+                label="Username"
+                value={profile.user?.username || "N/A"}
+                icon={MdPerson}
+              />
+            </InfoGrid>
+          </Section>
 
-            <Card title="Academic Details" icon={MdSchool}>
-              <InfoGrid>
-                <InfoItem label="Department" value={profile.department} />
-                <InfoItem 
-                  label="Joining Year" 
-                  value={profile.user?.createdAt ? new Date(profile.user.createdAt).getFullYear() : "N/A"} 
-                  icon={MdCalendarMonth} 
-                />
-                <InfoItem label="Role" value={profile.user?.role || "N/A"} />
+          {/* ACADEMIC DETAILS */}
+          <Section title="Academic Details" accent="violet">
+            <InfoGrid>
+              <InfoItem
+                label="Department"
+                value={profile.department}
+                icon={MdSchool}
+              />
+             
+              <InfoItem
+                label="Joining Year"
+                value={
+                  profile.user?.createdAt
+                    ? new Date(profile.user.createdAt).getFullYear()
+                    : "N/A"
+                }
+                icon={MdCalendarMonth}
+              />
+              <InfoItem
+                label="Status"
+                value={isActive ? "Active" : "Inactive"}
+                icon={MdMenuBook}
+              />
 
-                <div className="md:col-span-2">
-                  <Label>Classes Assigned</Label>
-                  <div className="flex gap-2 flex-wrap mt-2">
-                    {profile.assignedClasses && profile.assignedClasses.length > 0 ? (
-                      profile.assignedClasses.map((cls) => (
-                        <span
-                          key={cls.classId}
-                          className="px-3 py-1 rounded-md bg-gray-100 text-sm text-gray-700"
-                        >
-                          {cls.course?.courseName} - Sem {cls.semester} - Sec {cls.section}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-sm text-gray-500">No classes assigned</span>
-                    )}
-                  </div>
+              {/* Classes Assigned */}
+              <div className="md:col-span-2">
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">
+                  Classes Assigned
+                </p>
+                <div className="flex gap-2 flex-wrap">
+                  {profile.assignedClasses?.length > 0 ? (
+                    profile.assignedClasses.map((cls) => (
+                      <span
+                        key={cls.classId}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold
+                          bg-violet-50 text-violet-600 border border-violet-200"
+                      >
+                        {cls.course?.courseName} – Sem {cls.semester} – Sec{" "}
+                        {cls.section}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-sm text-gray-400">
+                      No classes assigned
+                    </span>
+                  )}
                 </div>
+              </div>
 
-                <div className="md:col-span-2">
-                  <Label>Subjects Teaching</Label>
-                  <div className="flex gap-2 flex-wrap mt-2">
-                    {subjects.length > 0 ? (
-                      subjects.map((sub) => (
-                        <span
-                          key={sub.subjectId}
-                          className="px-3 py-1 rounded-md bg-blue-100 text-sm text-blue-700"
-                        >
-                          {sub.subjectName}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-sm text-gray-500">No subjects assigned</span>
-                    )}
-                  </div>
+              {/* Subjects Teaching */}
+              <div className="md:col-span-2">
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">
+                  Subjects Teaching
+                </p>
+                <div className="flex gap-2 flex-wrap">
+                  {subjects.length > 0 ? (
+                    subjects.map((sub) => (
+                      <span
+                        key={sub.subjectId}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold
+                          bg-indigo-50 text-indigo-600 border border-indigo-200"
+                      >
+                        {sub.subjectName}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-sm text-gray-400">
+                      No subjects assigned
+                    </span>
+                  )}
                 </div>
-              </InfoGrid>
-            </Card>
-          </div>
+              </div>
+            </InfoGrid>
+          </Section>
+
         </div>
-      </main>
+      </div>
     </div>
   );
 }
 
-/* ================= COMPONENTS ================= */
+/* ── REUSABLE COMPONENTS ── */
 
-function Card({ title, icon: Icon, children }) {
+const accentBorderMap = {
+  indigo: "border-t-indigo-500",
+  violet: "border-t-violet-500",
+};
+const accentDotMap = {
+  indigo: "bg-indigo-500",
+  violet: "bg-violet-500",
+};
+
+function Section({ title, children, accent = "indigo" }) {
   return (
-    <div className="bg-white rounded-2xl border">
-      <div className="flex items-center gap-3 px-6 py-4 border-b">
-        <div className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600">
-          <Icon size={18} />
-        </div>
-        <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
+    <div
+      className={`bg-white rounded-2xl border border-gray-200 border-t-4
+        ${accentBorderMap[accent]} shadow-sm`}
+    >
+      <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
+        <span className={`w-2 h-2 rounded-full ${accentDotMap[accent]}`} />
+        <h3 className="font-bold text-sm tracking-wide text-gray-800 uppercase">
+          {title}
+        </h3>
       </div>
       <div className="p-6">{children}</div>
     </div>
@@ -206,7 +287,7 @@ function Card({ title, icon: Icon, children }) {
 
 function InfoGrid({ children }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-y-5 gap-x-12">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6 text-sm">
       {children}
     </div>
   );
@@ -214,38 +295,18 @@ function InfoGrid({ children }) {
 
 function InfoItem({ label, value, icon: Icon }) {
   return (
-    <div>
-      <Label>{label}</Label>
-      <p className="flex items-center gap-2 text-sm font-medium text-gray-800">
-        {Icon && <Icon size={15} className="text-gray-400" />}
-        {value}
+    <div className="flex flex-col gap-1">
+      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+        {label}
       </p>
+      <div className="flex items-center gap-2">
+        {Icon && (
+          <span className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
+            <Icon size={14} className="text-gray-500" />
+          </span>
+        )}
+        <p className="font-semibold text-gray-800 leading-snug">{value}</p>
+      </div>
     </div>
-  );
-}
-
-function Meta({ icon: Icon, label, value }) {
-  return (
-    <div className="flex items-center gap-2 text-gray-500">
-      <Icon size={16} />
-      <span>{label}:</span>
-      <span className="font-medium text-gray-800">{value}</span>
-    </div>
-  );
-}
-
-function Label({ children }) {
-  return (
-    <p className="text-[11px] uppercase tracking-wide text-gray-400 mb-1">
-      {children}
-    </p>
-  );
-}
-
-function Badge({ children }) {
-  return (
-    <span className="px-4 py-1.5 rounded-full bg-gray-100 text-sm text-gray-600">
-      {children}
-    </span>
   );
 }

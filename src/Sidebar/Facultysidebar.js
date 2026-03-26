@@ -7,6 +7,7 @@ import {
   FolderOpen,
   Bell,
   CalendarDays,
+  FileBarChart2,
   LogOut,
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
@@ -22,6 +23,7 @@ export default function Facultysidebar() {
     { name: "Profile", icon: User, path: "/faculty/profile" },
     { name: "Subject Management", icon: Layers, path: "/faculty/subject" },
     { name: "Attendance Management", icon: CalendarCheck, path: "/faculty/attendance" },
+    { name: "Internal Marks", icon: FileBarChart2, path: "/faculty/internalmarks" },
     { name: "Assignment Management", icon: ClipboardList, path: "/faculty/assignment" },
     { name: "Study Material", icon: FolderOpen, path: "/faculty/studymaterial" },
     { name: "Notice", icon: Bell, path: "/faculty/notice" },

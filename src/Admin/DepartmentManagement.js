@@ -170,7 +170,7 @@ const fetchHods = async () => {
       </header>
 
       {/* MAIN — split panel */}
-      <main className="pt-20 px-6 pb-8">
+      <main className="pt-6 px-6 pb-8">
         <div className="flex gap-6">
 
           {/* LEFT — Department list */}

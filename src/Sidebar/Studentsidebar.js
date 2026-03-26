@@ -29,7 +29,7 @@ export default function StudentSidebar() {
     { name: "Attendance", icon: CalendarCheck, path: "/student/attendance" },
     { name: "Student Fees", icon: IndianRupee, path: "/student/fees" },
     { name: "Notice", icon: Bell, path: "/student/notice" },
-    { name: "Result", icon: FileBarChart2, path: "/student/result" },
+    { name: "Internal Marks", icon: FileBarChart2, path: "/student/internalmarks" },
     { name: "Assignment", icon: BookOpen, path: "/student/assignment" },
     { name: "Timetable", icon: CalendarDays, path: "/student/timetable" },
     { name: "Faculty", icon: CalendarDays, path: "/student/faculty" },
